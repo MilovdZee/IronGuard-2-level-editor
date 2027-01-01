@@ -4,7 +4,8 @@ An unofficial level editor for the game IronGuard 2 on the Meta Quest 3. It runs
 and changes the levels of your own copy of the game: roads, build zones, platforms, crates, scenery, gates,
 floor, light and waves. It can also make random levels.
 
-Not made by, or connected to, the makers of the game.
+This is an unofficial project, not made by the makers of the game. It is published with the permission of
+the maker of the game. That permission is for this editor; the game itself and everything in it stay theirs.
 
 ![The editor with a level in 3D: platforms, build zones, roads and scenery can be moved](docs/screenshots/editor-move.jpg)
 

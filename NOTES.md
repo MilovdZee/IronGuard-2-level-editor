@@ -646,3 +646,10 @@ Two different things are called stones:
   them, so they are the one exception to "nothing from the game in git" (see `CLAUDE.md`).
 - How they were made, without any extra program: in the browser console, the page is copied into an SVG
   `foreignObject` (the 3D canvas replaced by its picture), drawn on a canvas and saved as JPEG.
+
+## Permission of the game's maker (2027-01-01)
+
+- Told by the user: the maker of the game gave permission to publish this level editor. The README says so.
+  Claude has not seen the permission itself and does not know its exact wording or limits.
+- Taken to cover the editor only (Claude's reading): the rules in `CLAUDE.md` stay as they are, so still no game
+  data in git beyond the few README screenshots, unless the user says the permission reaches further.
