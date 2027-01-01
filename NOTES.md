@@ -672,3 +672,5 @@ Two different things are called stones:
 - The page explains and shows the editor only. Never put a working editor online: it would need game data.
 - Keep it in step with the README when features, setup steps or the permission text change.
 - Checked in the browser at 1280 and 390 wide, light and dark. Not seen on GitHub Pages itself yet.
+- Pages was switched on by the user on 2027-01-01 (told by the user); the README links to the homepage.
+  Claude has not opened the live page.
