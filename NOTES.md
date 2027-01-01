@@ -975,3 +975,13 @@ while others come in.
   with 3, 2 and empty. Not tested: other levels, level 23 (three bases, one spawn point: its bases keep their
   roads by the earlier rule, the message will name entrances nobody walks to), and the game.
 
+## Show > Roads also hides the road in the 3D picture (2027-01-01)
+
+- Reported by the user: with Roads unticked the roads were still there. The tick only hid the flat outlines
+  (SVG); the road tiles of the 3D model were always drawn.
+- Now (`noRd` in the draw, and in the pick pass): road tiles and the base platform are left out of the 3D
+  picture, the highlight and clicking. The game's light picture is black under the road, so with Floor shadows
+  on a black road shape stayed; shader uniform `uN` leaves light texels darker than about 0.1 unlit while roads
+  are hidden. A thin dark outline of the old road stays (the soft edge of that black).
+- Tested in the browser on level 1, looked at before and after. Gates stay visible (not road tiles).
+
