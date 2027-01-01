@@ -16,6 +16,39 @@ itself and everything in it stay theirs.
 
 The screenshots show the editor with levels of the game loaded from the user's own copy.
 
+## What the editor can do
+
+All 30 levels can be changed. A level is shown in 3D with the game's own models, floor and light, and can be
+turned; a flat map is there too. Every change can be undone, is remembered by the browser, and is listed on
+its own tab, where single changes or a whole level can be put back as the game has it.
+
+| Tab | What you can do |
+|---|---|
+| **Move** | Move platforms, build zones, hidden crates and the player's start. Move, turn and delete scenery (buildings, rocks, crystals, containers); signs, smoke and lights go along with their object, and objects keep their height above the ground. Move and turn gates, and add gates to levels that have none. |
+| **Roads** | Add, move, turn and delete road tiles, with the tile types the level already has. The route that enemies walk and the road area follow the tiles by themselves. Single route points can still be dragged for fine-tuning. |
+| **Areas** | Show and paint the three areas the game uses: where ground enemies can be, where your hero units can walk, and where flying units can fly. |
+| **Floor** | Paint the ground with the level's own ground materials, with a soft or a hard brush. |
+| **Light** | Paint the light on the ground: shadows, highlights and coloured glows. Shadows and lamp glows follow moved objects by themselves. |
+| **Waves** | Change the waves: which enemies, from which spawn point, when, how many, and their health, shield and money. Add, copy, move and delete waves and groups. Change the starting money. A list shows every enemy with its picture. |
+| **Create** | Make a level anew with one button: road, build zones and platforms, hidden crates, scenery, floor and waves, each part on or off. Choose how long the road is and how hard the waves are. Every level has a number that gives the same level again. Or describe what you want, paste the question into any AI chat and paste its answer back. |
+| **Changes** | See everything that differs from the game, and put it back. |
+
+What a random level keeps to:
+
+- roads never run through stones or buildings, and can be longer than the level's own road
+- levels with gates keep their gates, every gate can really block something, and no road is left that enemies
+  would never use
+- at least half of the build zones lie along the road, and none right next to a spawn point
+- every stone the player has to blast lies under a build zone next to the road
+- waves get heavier, with the first one the lightest; enemies that never walk to the base never come alone
+
+What it cannot do: add a 31st level (the game's level list is fixed). Not built: making a level larger, and
+changing turrets, upgrades and the enemies themselves.
+
+Most of this has been tried in the game on the headset: moved and added objects, roads, gates, floor, light,
+waves and random levels with long roads. The newest rules of the random levels have not been tried in the game yet;
+`NOTES.md` keeps the list of what is proven and what is not.
+
 ## No game data in this project
 
 This project holds only code. It contains nothing from the game: no levels, models, pictures or numbers.
