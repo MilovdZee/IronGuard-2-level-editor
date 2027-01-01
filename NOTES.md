@@ -649,7 +649,8 @@ Two different things are called stones:
 
 ## Permission of the game's maker (2027-01-01)
 
-- Told by the user: the maker of the game gave permission to publish this level editor. The README says so.
+- Told by the user: the maker of the game, Xlab Digital (https://xlabdigital.com/), gave permission to publish
+  this level editor. The README says so.
   Claude has not seen the permission itself and does not know its exact wording or limits.
 - Taken to cover the editor only (Claude's reading): the rules in `CLAUDE.md` stay as they are, so still no game
   data in git beyond the few README screenshots, unless the user says the permission reaches further.
