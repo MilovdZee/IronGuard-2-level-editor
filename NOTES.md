@@ -792,3 +792,10 @@ spread them as evenly over the road as possible.
   Tested on level 1, 6 numbers per road length: Short, Medium and "As long as now": 0 of about 618 moved objects
   outside; Longer: 29 of 537 outside and 2 removed; Very long: 213 of 516 outside and 24 removed; objects with a
   sign never outside. Not tested: other levels and the headset.
+- Reported by the user: on level 1 nothing was ever placed on the small raised level in a corner. Cause: `block`
+  closes every cell with ground more than 8 cm up or 10 cm down (right for roads and build zones), and scenery
+  used the same set. Now scenery uses `sblock` (`gscen`): closed are things that stand there, stones, and ground
+  that is steep (more than 12 cm difference within the cell), higher than 60 cm or deeper than 30 cm. Flat raised
+  ground is open; the object is lifted by the height of the ground (`gdy`). Roads and build zones still use `block`.
+  Tested on level 1 (plateau of 25 cm, 6 cells opened): 6 numbers, 74 of 618 moved objects on the raised level,
+  none outside, none removed; looked at in the 3D view. Not tested: other levels and the headset.

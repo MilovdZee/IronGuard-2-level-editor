@@ -659,6 +659,12 @@ function gscen(l){const m=models[l];if(!m||!m.ready||m.nu===undefined||!m.pos)re
  for(const o of mov)o.fp=Int32Array.from(fps.get(o.ui)||[]);
  const F={X:FX,Z:FZ,W:FW,D:FD,st,tr,th,ground:(x,z)=>{const i=Math.floor((x-FX)*10),j=Math.floor((z-FZ)*10);if(i<0||j<0||i>=FW||j>=FD)return 0;const v=th[j*FW+i];return v>-1e8?v:0}},inCell=(g,cx,cz)=>{let n=0;const i0=Math.round((cx-.4-FX)*10),j0=Math.round((cz-.4-FZ)*10);for(let j=j0;j<j0+8;j++)for(let i=i0;i<i0+8;i++)if(i>=0&&j>=0&&i<FW&&j<FD&&g[j*FW+i])n++;return n};F.inCell=inCell;
  const block=new Set(),rockC=new Set();for(const [k,n] of cnt)if(n>=6&&!G.tiles.has(k))block.add(k);
+ // scenery may also stand on raised ground, as long as it is flat (asked by the user: the raised corner of level 1 was never used).
+ // sblock: the cells closed for scenery: things that stand there, stones, and ground that is steep (more than 12 cm difference
+ // within the cell) or higher than 60 cm. 'block' below, for roads and build zones, also closes every raised or sunken cell
+ const sblock=new Set(block);for(let x=x0-1;x<=x1+1;x++)for(let z=z0-1;z<=z1+1;z++)if(inCell(rk,x,z)>=3||inCell(rb,x,z)>=1)rockC.add(ck(x,z));
+ for(let x=x0-1;x<=x1+1;x++)for(let z=z0-1;z<=z1+1;z++){const k=ck(x,z);if(G.tiles.has(k)||sblock.has(k))continue;if(inCell(st,x,z)>=5||rockC.has(k)){sblock.add(k);continue}
+  let lo=1e9,hi=-1e9;const i0=Math.round((x-.4-FX)*10),j0=Math.round((z-.4-FZ)*10);for(let j=j0;j<j0+8;j++)for(let i=i0;i<i0+8;i++){const v=i>=0&&j>=0&&i<FW&&j<FD&&th[j*FW+i]>-1e8?th[j*FW+i]:0;if(v<lo)lo=v;if(v>hi)hi=v}if(hi-lo>.12||hi>.6||lo<-.3)sblock.add(k)}
  for(let x=x0-1;x<=x1+1;x++)for(let z=z0-1;z<=z1+1;z++){const k=ck(x,z);if(inCell(rk,x,z)>=3||inCell(rb,x,z)>=1)rockC.add(k);if(!G.tiles.has(k)&&(inCell(st,x,z)+inCell(tr,x,z)>=5||rockC.has(k)))block.add(k)}
  // uneven ground (bumps higher than 8 cm, pits deeper than 10 cm over an eighth of the cell) is closed too: in the game 5 of 1280 road tiles and 10 of 1171 build zones lie on such a cell
  for(let x=x0-1;x<=x1+1;x++)for(let z=z0-1;z<=z1+1;z++){const k=ck(x,z);if(G.tiles.has(k)||block.has(k))continue;let n=0;const i0=Math.round((x-.4-FX)*10),j0=Math.round((z-.4-FZ)*10);for(let j=j0;j<j0+8;j++)for(let i=i0;i<i0+8;i++){const v=i>=0&&j>=0&&i<FW&&j<FD?th[j*FW+i]:0;if(v>.08||(v<-.1&&v>-1e8))n++}if(n>=8)block.add(k)}
@@ -667,7 +673,7 @@ function gscen(l){const m=models[l];if(!m||!m.ready||m.nu===undefined||!m.pos)re
   for(let t=o[4];t<o[4]+o[5];t++){const v=idx[t]*3;if(pos[v+1]*sc>=.06)s.add(ck(Math.round(pos[v]*sc),Math.round(pos[v+2]*sc)))}}
  for(const [ui,s] of pm)if(s.size)peb.push({u:m.units[ui],cells:s});
  const min=[];for(let ui=0;ui<m.nu;ui++)if(bb[ui]&&mineral(ui))min.push({u:m.units[ui],b:bb[ui]});
- return m._gs={mov,block,rock:rockC,peb,min,F,bb}}
+ return m._gs={mov,block,sblock,rock:rockC,peb,min,F,bb}}
 // height: a moved object keeps its height above the ground. The ground under an object is the middle value of nine points under it.
 // An object that stood on something else (more than 20 cm above the ground) is put on the ground when it moves more than half a metre.
 function gmed(F,B,dx,dz){const v=[];for(const a of [.2,.5,.8])for(const b of [.2,.5,.8])v.push(F.ground(B[0]+(B[1]-B[0])*a+dx,B[2]+(B[3]-B[2])*b+dz));v.sort((p,q)=>p-q);return v[4]}
@@ -847,7 +853,7 @@ function applyScenery(l,occ,shuffle,rnd,road){const S=gscen(l),G=ginfo(l),[x0,x1
  const scan=(o,avoid,mp=2)=>{const w=o.b[1]-o.b[0],d=o.b[3]-o.b[2],hx=w>1.2&&Math.round(w)%2==0?.5:0,hz=d>1.2&&Math.round(d)%2==0?.5:0,cand=[];for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)cand.push([x,z]);
   for(let i=cand.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]]}
   for(let pass=0;pass<=mp;pass++)for(const q of cand){const dx=q[0]+hx-o.cx,dz=q[1]+hz-o.cz,cs=full(o,dx,dz);if(cs.some(k=>occ.has(k)||G.pcells.has(k)||G.fixed.has(k)))continue;if(avoid&&wide(o,dx,dz).some(k=>avoid.has(k)))continue;
-   if(pass<2&&cs.some(k=>S.block.has(k)||S.rock.has(k)||(big.get(k)||0)>=(pass?2:1)))continue;const g1=gmed(F,o.b,dx,dz),nx=o.cx+dx,nz=o.cz+dz,inMap=nx>x0-1&&nx<x1+1&&nz>z0-1&&nz<z1+1;if(pass<2&&(g1<-.3||g1>.6))continue;
+   if(pass<2&&cs.some(k=>S.sblock.has(k)||S.rock.has(k)||(big.get(k)||0)>=(pass?2:1)))continue;const g1=gmed(F,o.b,dx,dz),nx=o.cx+dx,nz=o.cz+dz,inMap=nx>x0-1&&nx<x1+1&&nz>z0-1&&nz<z1+1;if(pass<2&&(g1<-.3||g1>.6))continue;
    cs.forEach(k=>big.set(k,(big.get(k)||0)+1));delete sd[o.u[0]];sm[o.u[0]]=Object.assign({d:[r3(dx),g1>.6?0:gdy(l,o.b,dx,dz),r3(dz)]},rec(o));return true}
   return false};applyScenery.scan=scan;
  go.sort((a,b)=>signed(b)-signed(a)||(b.b[1]-b.b[0])*(b.b[3]-b.b[2])-(a.b[1]-a.b[0])*(a.b[3]-a.b[2]));
@@ -856,7 +862,7 @@ function applyScenery(l,occ,shuffle,rnd,road){const S=gscen(l),G=ginfo(l),[x0,x1
  // stretch behind the mountains, up to 4 cells outside the field
  for(const o of go){let ok=false;const w=o.b[1]-o.b[0],d=o.b[3]-o.b[2],half=v=>v>1.2&&Math.round(v)%2==0?.5:v<.7?(rnd()-.5)*.5:0,small=w<.9&&d<.9;
   const tries=(n,e,l2)=>{for(let t=0;t<n&&!ok;t++){const lim=l2||t>=n*2/3?2:1,dx=x0-e+Math.floor(rnd()*(x1-x0+1+2*e))+half(w)-o.cx,dz=z0-e+Math.floor(rnd()*(z1-z0+1+2*e))+half(d)-o.cz,cs=full(o,dx,dz);
-   if(cs.some(k=>occ.has(k)||(small?(tiny.get(k)||0)>=3||(big.get(k)||0)>=lim:(big.get(k)||0)>=lim||(lim<2&&tiny.has(k)))||S.block.has(k)||S.rock.has(k)||G.pcells.has(k)||G.fixed.has(k)))continue;let dy=gdy(l,o.b,dx,dz);const g1=gmed(F,o.b,dx,dz),nx=o.cx+dx,nz=o.cz+dz,inMap=nx>x0-1&&nx<x1+1&&nz>z0-1&&nz<z1+1;if(g1<-.3||(g1>.6&&inMap))continue;if(g1>.6)dy=0;
+   if(cs.some(k=>occ.has(k)||(small?(tiny.get(k)||0)>=3||(big.get(k)||0)>=lim:(big.get(k)||0)>=lim||(lim<2&&tiny.has(k)))||S.sblock.has(k)||S.rock.has(k)||G.pcells.has(k)||G.fixed.has(k)))continue;let dy=gdy(l,o.b,dx,dz);const g1=gmed(F,o.b,dx,dz),nx=o.cx+dx,nz=o.cz+dz,inMap=nx>x0-1&&nx<x1+1&&nz>z0-1&&nz<z1+1;if(g1<-.3||(g1>.6&&inMap))continue;if(g1>.6)dy=0;
     cs.forEach(k=>(small?tiny:big).set(k,((small?tiny:big).get(k)||0)+1));sm[o.u[0]]=Object.assign({d:[r3(dx),dy,r3(dz)]},rec(o));ok=true;moved++}};
   tries(480,0,0);
   if(!ok&&full(o,0,0).some(k=>occ.has(k))){if(scan(o,road,signed(o)?2:1)){ok=true;moved++}else tries(160,4,1)}
