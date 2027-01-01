@@ -936,3 +936,24 @@ while others come in.
 - Not changed: the AI design path may still name a zone cell on a rock; a movable rock next to a zone may
   stick a little into its cell.
 
+## Target number of base entrances (2027-01-01)
+
+- Asked by the user: an input on the Create tab for the number of connected base entrances the random roads
+  should use. `#gent` ("Base entrances", empty = as it comes, as before) -> `genRoad(l,rnd,len,nent)`.
+- How: roads from the spawn points end at a fresh entrance until the number is reached and join another road
+  after that; entrances still missing get a branch from the entrance to the side of a straight road piece (the
+  same branch as for bases without a road, now the local `spur`). Branches need T pieces. Not used in levels
+  with a crossing only (19, 24). A road with the asked number is preferred; when none is found the nearest is
+  used and the message says so. More than the level has: all of them, message says so. Every base still gets
+  a road first. The number counts the entrances of all bases together.
+- Entrances per level (`ginfo(l).entries`, only those inside the playing field): 1 in levels 2, 11, 17, 20, 21,
+  24, 25, 26, 29; 2 in 1, 15, 16, 18; 3 in 4, 5, 6, 9, 10, 22, 27, 30; 4 in 3, 7, 8, 12, 13, 14, 19; 6 in 28;
+  10 in 23.
+- Tested in the browser: level 3 (4 entrances, 2 spawn points), targets 1-4, 5 numbers each: always exactly the
+  asked number, no road errors, no dead ends. Level 1 (2 entrances): 1 and 2 work, 3 and 4 give 2. Level 3 made
+  in full with 3, 9 and empty. Not tested: levels without T pieces (2, 5, 6, 7, 15, 21, 27, 28, 30) where only
+  the spawn roads can reach entrances, levels with gates, and whether enemies use the extra entrances in the
+  game (they are taken to walk the shortest way, so a branch may stay unused).
+- Seen while testing: with more entrances in use the shortest way gets shorter, so the wave rule gives fewer
+  enemies (level 3: 160 with 1 entrance, 40 with 3).
+

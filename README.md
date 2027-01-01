@@ -38,6 +38,7 @@ its own tab, where single changes or a whole level can be put back as the game h
 What a random level keeps to:
 
 - roads never run through stones, crystals or buildings, and can be longer than the level's own road
+- you can set how many entrances of the base the roads should use (**Base entrances** on the Create tab)
 - levels with gates keep their gates, every gate can really block something, and no road is left that enemies
   would never use
 - at least half of the build zones lie along the road, and none right next to a spawn point
