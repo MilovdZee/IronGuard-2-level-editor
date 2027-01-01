@@ -709,3 +709,23 @@ Two different things are called stones:
   numbers; the user was told and has not said whether the maker was asked about level packs.
 - Claude wrote a pinned post for the user to place. Not checked by Claude: whether Discussions is switched on,
   whether the category exists, and whether GitHub accepts a `.json` attachment (hence "in a zip").
+
+## All levels at once (2027-01-01)
+
+- Asked by the user: a button to make 30 random levels at once. The Create tab has "Randomize all levels" (one
+  new number) and "Make all from number" (the number typed). `doAll(seed)` in `editor.html` goes through the
+  levels, loads each model, floor and light, and calls `doRandom(seed)` with the ticks and settings of the tab.
+- Every level gets the SAME number (Claude's choice): level + number + settings then means the same thing
+  whether a level was made alone or in the set, so a set is shared as one number. A level that gives no road
+  with it tries number+1000, +2000, ... (5 tries) and the message names those levels.
+- It asks for confirmation first, because it replaces hand-made changes in the ticked parts of every level.
+  Undo takes back one level at a time (30 steps); there is no single undo for the set.
+- `persist()` now tells whether the browser could store the changes; after a set the message warns when it
+  could not (the stored state of 30 random levels was about 7 MB here, more than some browsers allow).
+- Tested in the browser with number 4242, road "As long as now": 30 of 30 levels made in 23 seconds, every
+  level with road, waves, floor and light; level 5 made alone with 4242 is identical to the one in the set;
+  undo restores; cancel does nothing. The changes file of the set is about 25 MB (mostly light), so a set is
+  shared as its number, not as a file.
+- A trial build (`build.py --dry`) of that set was started; painting the light takes over a minute per level,
+  so a build of all 30 levels takes a long time. Result: see the next entry when it is there.
+- Not tested: a set of 30 on the headset.

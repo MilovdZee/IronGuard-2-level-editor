@@ -113,6 +113,7 @@ ground height) and is cached in `models[l]._gs`; `genRoad` plans a road, `gatePl
 and find road that is never on a shortest way; `genZones`, `applyCrates`, `applyScenery`, `applyAreas`,
 `genWaves` do the rest; `makeLevel(l, design, ...)` turns a "design" into ordinary changes in one undo step;
 `doRandom(seed)` is the random button; `aiPrompt` and `aiApply` are the copy-and-paste route to an AI.
+  `doAll(seed)` does the same for every level in turn (the two "all levels" buttons).
 Every ticked part is made anew from the original level; unticked parts keep what is there.
 
 Rules the random generator follows are listed in `README.md` and, with their reasons and test results, in

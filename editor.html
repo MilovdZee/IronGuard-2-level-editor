@@ -76,8 +76,9 @@ ul{list-style:none;margin:0;padding:0}li.c{display:flex;gap:6px;align-items:base
   <div class="row"><label style="width:auto">Road</label><select id="glen"><option value="0">Short</option><option value="1" selected>Medium</option><option value="2">As long as now</option><option value="3">Longer</option><option value="4">Very long</option></select>
    <label style="width:auto;margin-left:10px">Waves</label><select id="gdiff"><option value="0.7">Easier</option><option value="1" selected>As hard as now</option><option value="1.4">Harder</option><option value="2">Much harder</option></select></div>
   <div class="row"><button id="grand" class="pri">Randomize</button><label style="width:auto;margin-left:10px">Number</label><input type="number" id="gseed" style="width:100px"><button id="gagain" title="Make the level that belongs to this number again">Make from number</button></div>
+  <div class="row"><button id="gall" title="Make every level anew, all with one new number">Randomize all levels</button><button id="gallagain" title="Make every level anew with the number typed above">Make all from number</button></div>
   <div id="gmsg" class="note" style="margin:6px 0;min-height:18px"></div>
-  <div class="note">Every level made has a number; the same number gives the same level again. A new level replaces the ticked parts of this level, also what you changed in them by hand. The spawn points, the base and the number of waves stay as they are. A road longer than the level had makes the route file of the game larger. Not tested on the headset yet.</div>
+  <div class="note">Every level made has a number; the same number gives the same level again. A new level replaces the ticked parts of this level, also what you changed in them by hand. The spawn points, the base and the number of waves stay as they are. A road longer than the level had makes the route file of the game larger. The two buttons for all levels do the same for every level in one go, with one number and the ticks and settings above; Undo then takes back one level at a time.</div>
   <h2>Ask an AI</h2>
   <div class="note">Say what you want, copy the question into any AI chat, and paste its answer back here.</div>
   <textarea id="gwish" rows="3" placeholder="For example: one long road that winds around the middle, easy start, very hard last wave" style="width:100%;box-sizing:border-box"></textarea>
@@ -139,7 +140,7 @@ const orig=it=>[it.x,it.y,it.z], pos=(l,it)=>(it.kind=='node'&&autoRoute(l).mv.g
 const same=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<5e-4);
 function label(l,it){if(it.kind=='crate')return 'Hidden crate '+(LEVELS[l].items.filter(i=>i.kind=='crate').indexOf(it)+1);if(it.kind=='player')return 'Player start';if(it.kind=='spawn')return 'Spawn point '+it.n;if(it.kind=='node')return 'Route point '+it.ni;return it.name.replace(/_/g,' ')}
 const fixed=l=>opts[l]!==undefined?opts[l]:Object.keys(mods[l]||{}).some(id=>{const i=item(l,id);return i&&i.kind=='platform'});
-function persist(){RV++;try{localStorage.setItem(KEY,JSON.stringify({mods,smods,sdel,amods,fmods,lmods,wmods,mmods,gmods,opts,name:$('name').value,lv,ang,flat}))}catch(e){}}
+function persist(){RV++;try{localStorage.setItem(KEY,JSON.stringify({mods,smods,sdel,amods,fmods,lmods,wmods,mmods,gmods,opts,name:$('name').value,lv,ang,flat}));return true}catch(e){return false}}
 const cur=(l,id)=>mods[l]&&mods[l][id]?mods[l][id].slice():null;
 function put(l,id,p){const it=item(l,id);p=p.map(r3);if(same(p,orig(it))){if(mods[l]){delete mods[l][id];if(!Object.keys(mods[l]).length)delete mods[l]}}else{(mods[l]=mods[l]||{})[id]=p}}
 function setMany(l,list,noUndo){if(!noUndo)undo.push(list.map(([id])=>({l,id,prev:cur(l,id)})));for(const [id,p] of list)put(l,id,p);persist();render()}
@@ -887,7 +888,20 @@ function doRandom(seed){const l=lv,on=k=>$(k).checked;if(!gready(l))return;const
  if(on('groad')||on('gzone'))des.zones='auto';
  des.crates=on('gcrate');des.scenery=on('gscen')?'shuffle':des.zones?'fix':null;des.floor=on('gfloor');if(on('gwave'))des.waves=genWaves(l,rnd,+$('gdiff').value);
  if(!des.roads&&!des.zones&&!des.crates&&!des.scenery&&!des.floor&&!des.waves){gsay('Tick at least one part.',1);return}
- gsay('Made with number '+seed+': '+makeLevel(l,des,rnd).join(', ')+'. Undo takes it all back in one step.'+(des.roads&&genRoad.short?' The road is shorter than asked: this level has no room for a longer one.':''))}
+ gsay('Made with number '+seed+': '+makeLevel(l,des,rnd).join(', ')+'. Undo takes it all back in one step.'+(des.roads&&genRoad.short?' The road is shorter than asked: this level has no room for a longer one.':''));return true}
+// all levels in one go: each level is made with the same number; a level that gives no road with it tries number+1000, +2000, ...
+let gbusy=false;
+async function doAll(seed){if(gbusy)return;const ls=Object.keys(LEVELS).map(Number).sort((a,b)=>a-b),wait=ms=>new Promise(r=>setTimeout(r,ms)),btn=['grand','gagain','gall','gallagain'];
+ if(!confirm('This makes all '+ls.length+' levels anew and replaces what you changed by hand in the ticked parts of every level. Go on?'))return;
+ gbusy=true;btn.forEach(b=>$(b).disabled=true);const keep=lv,bad=[],other=[];let n=0,stored=true;
+ try{for(const l of ls){gsay('Making level '+l+' of '+ls.length+' ...');loadModel(l);
+   for(let t=0;t<600&&!(models[l]&&(models[l].ready||models[l].missing));t++)await wait(100);
+   for(let t=0;t<50&&!(floors[l]&&(floors[l].ready||floors[l].missing)&&(!LEVELS[l].light||(lights[l]&&lights[l].ready)));t++)await wait(100);
+   lv=l;$('level').value=l;syncCopies(l);let ok=false,t=0;for(;t<5&&!ok;t++)ok=doRandom(seed+t*1000)===true;
+   if(ok){n++;if(t>1)other.push(l+' (number '+(seed+(t-1)*1000)+')')}else bad.push(l);await wait(0)}}
+ finally{lv=keep;$('level').value=keep;syncCopies(keep);group.clear();sel=null;fit();stored=persist();render();gbusy=false;btn.forEach(b=>$(b).disabled=false)}
+ $('gseed').value=seed;gsay('Made '+n+' of '+ls.length+' levels with number '+seed+'.'+(other.length?' Made with another number: level '+other.join(', level ')+'.':'')+(bad.length?' Not made, left as it was: level '+bad.join(', ')+'.':'')+' Undo takes back one level at a time.'+(stored?'':' NOTE: this is too much for the browser to remember; save the changes file now, or it is gone when the page closes.'),bad.length||!stored)}
+
 // asking an AI by copy and paste: the question describes the level and the answer format; the answer is checked and used as a design
 function aiPrompt(l,wish){const G=ginfo(l),S=gscen(l),L=LEVELS[l],[x0,x1,z0,z1]=G.b,O=L.waves.streams,nW=Math.max(...O.map(s=>s[1])),keep=wkeep(l),sp=[...new Set(O.filter(s=>!s[4]).map(s=>s[3]))].sort(),zk=new Set(G.zones.map(z=>ck(Math.round(z.x),Math.round(z.z))));
  const ch=(x,z)=>{const k=ck(x,z);return G.pcells.has(k)?'B':G.fixed.has(k)?'S':G.tiles.has(k)?'R':S.block.has(k)?'#':zk.has(k)?'z':'.'},rows=[];for(let z=z1;z>=z0;z--){let r=String(z).padStart(3)+' ';for(let x=x0;x<=x1;x++)r+=ch(x,z);rows.push(r)}
@@ -940,7 +954,7 @@ function aiApply(l,text){const a=text.indexOf('{'),b=text.lastIndexOf('}');if(a<
  if(d.money!==undefined){if(!Number.isInteger(d.money)||d.money<0||d.money>9999999)errs.push('money is not a whole number from 0 to 9999999');else des.money=d.money}
  if(!errs.length&&!des.roads&&!des.zones&&!des.waves&&des.money===undefined)errs.push('the answer holds no roads, zones, waves or money');
  if(errs.length)return errs.slice(0,8);return {done:makeLevel(l,des,mrand(1))}}
-$('grand').onclick=()=>doRandom(Math.floor(Math.random()*900000)+100000);$('gagain').onclick=()=>{const s=parseInt($('gseed').value);if(Number.isInteger(s))doRandom(s);else gsay('Type a number first, or use Randomize.',1)};
+$('grand').onclick=()=>doRandom(Math.floor(Math.random()*900000)+100000);$('gall').onclick=()=>doAll(Math.floor(Math.random()*900000)+100000);$('gallagain').onclick=()=>{const s=parseInt($('gseed').value);if(Number.isInteger(s))doAll(s);else gsay('Type a number first, or use Randomize all levels.',1)};$('gagain').onclick=()=>{const s=parseInt($('gseed').value);if(Number.isInteger(s))doRandom(s);else gsay('Type a number first, or use Randomize.',1)};
 $('gask').onclick=()=>{if(!gready(lv))return;const t=$('gq');t.value=aiPrompt(lv,$('gwish').value);t.style.display='';t.select();const ok=()=>gsay('The question is copied. Paste it into an AI chat, then paste its answer below.');
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(ok,()=>gsay('Copy the selected text below (Ctrl+C), paste it into an AI chat, then paste its answer below.'));else{try{document.execCommand('copy');ok()}catch(e){gsay('Copy the selected text below (Ctrl+C).')}}};
 $('guse').onclick=()=>{if(!gready(lv))return;const r=aiApply(lv,$('gans').value);if(Array.isArray(r))gsay('The answer cannot be used: '+r.join('; ')+'. Tell the AI this and ask it to correct its answer.',1);else gsay('Used the answer: '+r.done.join(', ')+'. Undo takes it all back in one step.')};

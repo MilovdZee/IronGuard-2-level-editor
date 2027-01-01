@@ -32,7 +32,7 @@ its own tab, where single changes or a whole level can be put back as the game h
 | **Floor** | Paint the ground with the level's own ground materials, with a soft or a hard brush. |
 | **Light** | Paint the light on the ground: shadows, highlights and coloured glows. Shadows and lamp glows follow moved objects by themselves. |
 | **Waves** | Change the waves: which enemies, from which spawn point, when, how many, and their health, shield and money. Add, copy, move and delete waves and groups. Change the starting money. A list shows every enemy with its picture. |
-| **Create** | Make a level anew with one button: road, build zones and platforms, hidden crates, scenery, floor and waves, each part on or off. Choose how long the road is and how hard the waves are. Every level has a number that gives the same level again. Or describe what you want, paste the question into any AI chat and paste its answer back. |
+| **Create** | Make a level anew with one button: road, build zones and platforms, hidden crates, scenery, floor and waves, each part on or off. Choose how long the road is and how hard the waves are. Every level has a number that gives the same level again. Two more buttons make all 30 levels anew in one go, with one number. Or describe what you want, paste the question into any AI chat and paste its answer back. |
 | **Changes** | See everything that differs from the game, and put it back. |
 
 What a random level keeps to:
@@ -188,7 +188,8 @@ Levels can be shared in the [Discussions](https://github.com/MilovdZee/IronGuard
 ways:
 
 - **A random level:** post the level, the number next to "Make from number", and the Road and Waves settings.
-  Someone else fills in the same on the Create tab and gets the same level.
+  Someone else fills in the same on the Create tab and gets the same level. A whole set made with "Randomize all
+  levels" is shared the same way: one number and the two settings, used with "Make all from number".
 - **A level edited by hand:** post the changes file that "Save changes file" gives, packed in a `.zip`. It only
   holds what you changed.
 
