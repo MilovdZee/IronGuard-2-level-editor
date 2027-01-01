@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IronGuard 2 level editor</title>
+<meta name="description" content="An unofficial level editor for IronGuard 2 on the Meta Quest 3. Change roads, build zones, scenery, gates, floor, light and waves, or make random levels.">
+<style>
+:root{
+  --bg:#0f141b; --bg2:#151c26; --card:#1a2330; --line:#273243; --fg:#e8edf4; --muted:#9aa7b8;
+  --accent:#4f9dff; --accent-fg:#06101c; --green:#37c77f; --orange:#ff8a4c; --radius:14px;
+}
+@media (prefers-color-scheme: light){
+  :root{ --bg:#f6f8fb; --bg2:#eef2f7; --card:#ffffff; --line:#d9e0ea; --fg:#141b26; --muted:#566273;
+         --accent:#1f6fe0; --accent-fg:#ffffff; --green:#1f9d5f; --orange:#d9631f; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:24px;height:58px}
+.brand{font-weight:700;letter-spacing:.2px;color:var(--fg)}
+.brand span{color:var(--accent)}
+nav{margin-left:auto;display:flex;gap:22px;font-size:15px}
+nav a{color:var(--muted)}
+nav a:hover{color:var(--fg);text-decoration:none}
+.hero{padding:72px 0 40px;text-align:center}
+.tag{display:inline-block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 14px;margin-bottom:22px}
+h1{font-size:clamp(34px,5.2vw,58px);line-height:1.08;margin:0 0 18px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--accent)}
+.lead{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:760px;margin:0 auto 30px}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-block;padding:12px 22px;border-radius:10px;font-weight:600;border:1px solid var(--line);color:var(--fg);background:var(--card)}
+.btn:hover{text-decoration:none;border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.shot{margin:46px auto 0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35);background:var(--card)}
+.shot img{display:block;width:100%;height:auto}
+section{padding:64px 0}
+section.alt{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+h2{font-size:clamp(26px,3.2vw,36px);margin:0 0 10px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 34px;max-width:720px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px}
+.card h3{margin:0 0 6px;font-size:18px}
+.card p{margin:0;color:var(--muted);font-size:15.5px}
+.card .k{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center}
+.two>*{min-width:0}
+@media (max-width:860px){.two{grid-template-columns:1fr}nav{display:none}}
+ul.rules{list-style:none;padding:0;margin:0}
+ul.rules li{padding:10px 0 10px 30px;border-bottom:1px solid var(--line);position:relative}
+ul.rules li:last-child{border-bottom:0}
+ul.rules li::before{content:"";position:absolute;left:4px;top:19px;width:10px;height:10px;border-radius:3px;background:var(--green)}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+ol.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px}
+ol.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-fg);font-weight:700;margin-bottom:10px}
+ol.steps h3{margin:0 0 4px;font-size:17px}
+ol.steps p{margin:0;color:var(--muted);font-size:15.5px}
+pre{background:#0b1016;color:#dbe5f1;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:12px 0}
+code{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:color-mix(in srgb,var(--card) 70%,var(--line));padding:1px 6px;border-radius:5px}
+pre code{background:none;padding:0}
+.need{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:0 0 26px;padding:0;list-style:none}
+.need li{border-left:3px solid var(--orange);background:var(--card);border-radius:0 10px 10px 0;padding:12px 16px;font-size:15.5px}
+.note{border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--card);border-radius:0 10px 10px 0;padding:16px 20px;color:var(--muted);font-size:15.5px}
+.note strong{color:var(--fg)}
+figure{margin:0}
+figcaption{color:var(--muted);font-size:14.5px;padding:10px 4px 0}
+footer{padding:40px 0 60px;color:var(--muted);font-size:14.5px;border-top:1px solid var(--line)}
+footer p{margin:0 0 8px;max-width:820px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">IronGuard 2 <span>level editor</span></a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#random">Random levels</a>
+      <a href="#how">How it works</a>
+      <a href="#start">Get started</a>
+      <a href="https://github.com/MilovdZee/IronGuard-2-level-editor">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<div class="wrap hero">
+  <div class="tag">Unofficial · Meta Quest 3 · free and open</div>
+  <h1>Change the levels of <em>IronGuard 2</em></h1>
+  <p class="lead">A level editor that runs in your browser. Move roads, build zones, scenery and gates, repaint floor and
+  light, rewrite the waves, or let it make a whole new level with one button. Then play it on your own headset.</p>
+  <div class="btns">
+    <a class="btn primary" href="#start">Get started</a>
+    <a class="btn" href="https://github.com/MilovdZee/IronGuard-2-level-editor">View on GitHub</a>
+  </div>
+  <div class="shot"><img src="screenshots/editor-move.jpg" width="1440" height="860" alt="The editor showing a level in 3D, with its roads, build zones, platforms and scenery"></div>
+</div>
+
+<section id="features" class="alt">
+  <div class="wrap">
+    <h2>What you can do</h2>
+    <p class="sub">All 30 levels can be changed. A level is shown in 3D with the game's own models, floor and light.
+    Every change can be undone and is listed, so you can always put things back.</p>
+    <div class="grid">
+      <div class="card"><span class="k">Move</span><h3>Objects</h3><p>Move platforms, build zones, hidden crates and the player's start. Move, turn and delete buildings, rocks and other scenery.</p></div>
+      <div class="card"><span class="k">Roads</span><h3>Roads and routes</h3><p>Add, move, turn and delete road tiles. The route the enemies walk follows the road by itself.</p></div>
+      <div class="card"><span class="k">Move</span><h3>Gates</h3><p>Move and turn the gates that block a road, and add gates to levels that have none.</p></div>
+      <div class="card"><span class="k">Areas</span><h3>Where units can go</h3><p>Show and paint where ground enemies can be, where your hero units can walk and where flying units can fly.</p></div>
+      <div class="card"><span class="k">Floor</span><h3>Ground</h3><p>Paint the ground with the level's own materials, with a soft or a hard brush.</p></div>
+      <div class="card"><span class="k">Light</span><h3>Light and shadow</h3><p>Paint shadows, highlights and coloured glows. Shadows and lamp glows follow the objects you move.</p></div>
+      <div class="card"><span class="k">Waves</span><h3>Enemies</h3><p>Decide which enemies come, from where, when and how many, with their health, shield and money. Change the starting money.</p></div>
+      <div class="card"><span class="k">Create</span><h3>New levels</h3><p>Make a level anew with one button, or describe what you want and let an AI chat design it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="random">
+  <div class="wrap two">
+    <div>
+      <h2>Random levels that play well</h2>
+      <p class="sub">Pick how long the road is and how hard the waves are, and press Randomize. Every level has a number
+      that gives the same level again, so you can share a good one.</p>
+      <ul class="rules">
+        <li>Roads never run through stones or buildings, and can be longer than the level's own road.</li>
+        <li>Levels with gates keep their gates, every gate can really block something, and no road is left unused.</li>
+        <li>At least half of the build zones lie along the road, and none right next to a spawn point.</li>
+        <li>Every stone you have to blast lies under a build zone next to the road.</li>
+        <li>Waves get heavier, and the first one is always the lightest.</li>
+      </ul>
+    </div>
+    <figure>
+      <div class="shot" style="margin-top:0"><img src="screenshots/editor-create.jpg" width="1440" height="860" loading="lazy" alt="The Create tab after making a random level with side roads and gates"></div>
+      <figcaption>A random level with side roads and four gates, made with one button.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap two">
+    <figure>
+      <div class="shot" style="margin-top:0"><img src="screenshots/editor-waves.jpg" width="1440" height="860" loading="lazy" alt="The Waves tab with the groups of enemies of each wave"></div>
+      <figcaption>The Waves tab: every group of enemies on its own line.</figcaption>
+    </figure>
+    <div>
+      <h2>Your own waves</h2>
+      <p class="sub">Each wave is a list of groups. For every group you choose the enemy, the spawn point, when it starts,
+      how often one comes and how many. Add, copy, move and delete waves as you like.</p>
+      <p class="sub" style="margin-bottom:0">A list shows every enemy with its picture, health, shield and speed, so you know what you are sending.</p>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">The editor never changes your game. It makes a new game file next to the original, and the original
+    can be put back with one command.</p>
+    <ol class="steps">
+      <li><h3>Setup reads your game</h3><p>A script copies the game's files from your headset and makes the data the editor needs, on your own computer.</p></li>
+      <li><h3>You edit in the browser</h3><p>Open one page, change what you like, and save. That gives a small file with only your changes.</p></li>
+      <li><h3>A build makes a game file</h3><p>Your changes are applied to a copy of the game file. The original stays untouched.</p></li>
+      <li><h3>Upload and play</h3><p>The new file goes to the headset. Start the game and play your level.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="start" class="alt">
+  <div class="wrap">
+    <h2>Get started</h2>
+    <p class="sub">You need your own copy of the game. The project itself contains only code.</p>
+    <ul class="need">
+      <li>A Meta Quest 3 with IronGuard 2 installed (version 811)</li>
+      <li>Developer mode on the headset, and <code>adb</code> on your computer</li>
+      <li>Linux with Python 3 and a browser; nothing else to install</li>
+    </ul>
+    <div class="two" style="align-items:start">
+      <div>
+        <p><strong>1. Get the code</strong></p>
+        <pre><code>git clone https://github.com/MilovdZee/IronGuard-2-level-editor.git
+cd IronGuard-2-level-editor</code></pre>
+        <p><strong>2. Run the setup once</strong> (about 15 minutes, headset connected by USB)</p>
+        <pre><code>./action.sh setup</code></pre>
+        <p><strong>3. Open the editor</strong>: the file <code>editor.html</code>, in your browser. Change a level and save.</p>
+        <p><strong>4. Build and upload</strong></p>
+        <pre><code>./action.sh both</code></pre>
+        <p>Want the original game back?</p>
+        <pre><code>./action.sh restore</code></pre>
+      </div>
+      <div>
+        <div class="note"><strong>New to developer mode?</strong> It is free and switched on from the Meta Horizon phone app.
+        The <a href="https://github.com/MilovdZee/IronGuard-2-level-editor#switching-on-developer-mode">README</a> explains it step by step.</div>
+        <div class="note" style="margin-top:14px"><strong>Is it safe?</strong> The original game file is only ever read. A build is always a new
+        file, and one command puts the original back on the headset. Still, keep a copy of your original game file.</div>
+        <div class="note" style="margin-top:14px"><strong>All the details</strong> are in the
+        <a href="https://github.com/MilovdZee/IronGuard-2-level-editor#readme">README on GitHub</a>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>This is an unofficial project, not made by the makers of the game. It is published with the permission of the
+    maker of the game, <a href="https://xlabdigital.com/">Xlab Digital</a>. That permission is for this editor; the game
+    itself and everything in it stay theirs.</p>
+    <p>The project contains no levels, models or other data of the game. The screenshots show the editor with levels
+    loaded from the author's own copy. Use at your own risk.</p>
+    <p><a href="https://github.com/MilovdZee/IronGuard-2-level-editor">github.com/MilovdZee/IronGuard-2-level-editor</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

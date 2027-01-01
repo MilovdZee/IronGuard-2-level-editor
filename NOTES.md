@@ -661,3 +661,14 @@ Two different things are called stones:
   Claude has not seen the permission itself and does not know its exact wording or limits.
 - Taken to cover the editor only (Claude's reading): the rules in `CLAUDE.md` stay as they are, so still no game
   data in git beyond the few README screenshots, unless the user says the permission reaches further.
+
+## Homepage (2027-01-01)
+
+- Asked by the user: a nice homepage hosted by GitHub itself. It is `docs/index.html`, one file with its own
+  styling, no scripts and nothing loaded from other sites; it uses the three README screenshots. It follows the
+  light or dark setting of the visitor.
+- It is served by GitHub Pages from the `main` branch, folder `/docs`; the user switches that on once under
+  Settings, Pages. Address: `https://milovdzee.github.io/IronGuard-2-level-editor/`.
+- The page explains and shows the editor only. Never put a working editor online: it would need game data.
+- Keep it in step with the README when features, setup steps or the permission text change.
+- Checked in the browser at 1280 and 390 wide, light and dark. Not seen on GitHub Pages itself yet.

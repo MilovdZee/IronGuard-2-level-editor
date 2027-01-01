@@ -23,6 +23,8 @@ The game belongs to its makers. This repository holds only code and text.
   no encoded blobs.
 - One exception, asked for by the user: screenshots of the editor for the README, in `docs/screenshots/`. They
   show the editor at work, a few at most, as JPEG at screen size. No other pictures, and never raw game pictures.
+- `docs/index.html` is the project's homepage (GitHub Pages). When the README changes in features, setup or the
+  permission text, change the homepage too.
 - If a feature seems to need shipped game data: stop, explain why, and ask the user.
 
 ## HARD RULE 2: the original game files are read-only
