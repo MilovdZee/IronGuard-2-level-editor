@@ -865,6 +865,9 @@ function genZones(l,road,rnd){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,sp=n
 function applyZones(l,cells){const G=ginfo(l),want=new Map(cells.map(c=>[ck(...c),c])),free=[];
  for(const z of G.zones){const k=ck(Math.round(z.x),Math.round(z.z));if(want.has(k)){want.delete(k);put(l,z.id,orig(z))}else free.push(z)}
  const rest=[...want.values()];free.forEach((z,i)=>put(l,z.id,rest[i]?[rest[i][0],z.y,rest[i][1]]:orig(z)));
+ // a blast stone that cannot move (S.lmin) never gets a zone with a platform on it (asked by the user): such a zone changes places with one without
+ {const S=gscen(l),pz=new Set(G.tps.filter(t=>t.z).map(t=>t.z.id)),cell=z=>{const p=pos(l,z);return ck(Math.round(p[0]),Math.round(p[2]))};
+  if(S)for(const z of G.zones){if(!pz.has(z.id)||!S.lmin.has(cell(z)))continue;const q=G.zones.find(q=>!pz.has(q.id)&&!S.lmin.has(cell(q)));if(!q)break;const a=pos(l,z).slice(),b=pos(l,q).slice();put(l,z.id,[b[0],z.y,b[2]]);put(l,q.id,[a[0],q.y,a[2]])}}
  for(const t of G.tps)if(t.z){const p=pos(l,t.z);put(l,t.p.id,[p[0],t.p.y,p[2]])}}
 function applyCrates(l,occ,rnd){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,c=[];for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=ck(x,z);if(!occ.has(k)&&!(S&&(S.block.has(k)||S.rock.has(k))))c.push([rnd(),x,z])}c.sort((a,b)=>a[0]-b[0]);
  let n=0;LEVELS[l].items.filter(i=>i.kind=='crate').forEach((it,i)=>{const v=c[i];if(v){const x=r3(v[1]+(rnd()-.5)*.5),z=r3(v[2]+(rnd()-.5)*.5);put(l,it.id,[x,r3(Math.max(0,S?S.F.ground(x,z):0)+GROUND),z]);n++}});return n}
@@ -1035,11 +1038,11 @@ function makeLevel(l,des,rnd){const G=ginfo(l),S=gscen(l),out=[];undo.push([{l,a
  const occ=new Set([...road,...G.pcells]);
  if(des.zones){const z=(des.zones=='auto'?[]:des.zones).filter(c=>!occ.has(ck(...c))&&!roadOpen(l,c[0],c[1])&&!spawnNear(l,c[0],c[1])),have=new Set(z.map(c=>ck(...c)));for(const c of genZones(l,road,rnd))if(z.length<G.zones.length&&!have.has(ck(...c)))z.push(c);applyZones(l,z.slice(0,G.zones.length));out.push(G.zones.length+' build zones')}
  // blast stones: one that lay on a build zone goes along with that zone, the others each get a build zone of their own by chance (in the game 67 of 82 lie on a zone)
- if((des.zones||des.roads)&&S&&S.min.length){const sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{},taken=new Set();let n=0,gone=0;
-  const own=S.min.map(o=>{const c=ck(Math.round(o.u[2]),Math.round(o.u[4])),z=G.zones.find(z=>!taken.has(z.id)&&ck(Math.round(z.x),Math.round(z.z))==c);if(z)taken.add(z.id);return z});
+ if((des.zones||des.roads)&&S&&S.min.length){const sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{},taken=new Set(),pz=new Set(G.tps.filter(t=>t.z).map(t=>t.z.id));let n=0,gone=0;   // pz: build zones that carry a platform; a blast stone never gets one of those (asked by the user)
+  const own=S.min.map(o=>{const c=ck(Math.round(o.u[2]),Math.round(o.u[4])),z=G.zones.find(z=>!taken.has(z.id)&&!pz.has(z.id)&&ck(Math.round(z.x),Math.round(z.z))==c);if(z)taken.add(z.id);return z});
   // always on a build zone that lies against the road, side to side (asked by the user); only when no such zone is left it keeps its own or takes any
   const adj=z=>{const q=pos(l,z),x=Math.round(q[0]),y=Math.round(q[2]);return GD.some(d=>road.has(ck(x+d[0],y+d[1])))};
-  S.min.forEach((o,i)=>{let z=own[i];if(!z||!adj(z)){const fr=G.zones.filter(z=>!taken.has(z.id)&&adj(z)),any=G.zones.filter(z=>!taken.has(z.id));if(fr.length){if(z)taken.delete(z.id);z=fr[Math.floor(rnd()*fr.length)];taken.add(z.id)}else if(!z){if(!any.length){sd[o.u[0]]={n:o.u[1],f:[o.u[2],o.u[3],o.u[4]]};delete sm[o.u[0]];gone++;return}z=any[Math.floor(rnd()*any.length)];taken.add(z.id)}}
+  S.min.forEach((o,i)=>{let z=own[i];if(!z||!adj(z)){const fr=G.zones.filter(z=>!taken.has(z.id)&&!pz.has(z.id)&&adj(z)),any=G.zones.filter(z=>!taken.has(z.id)&&!pz.has(z.id));if(fr.length){if(z)taken.delete(z.id);z=fr[Math.floor(rnd()*fr.length)];taken.add(z.id)}else if(!z){if(!any.length){sd[o.u[0]]={n:o.u[1],f:[o.u[2],o.u[3],o.u[4]]};delete sm[o.u[0]];gone++;return}z=any[Math.floor(rnd()*any.length)];taken.add(z.id)}}
    const q=pos(l,z),dx=r3(q[0]-(own[i]==z?z.x:o.u[2])),dz=r3(q[2]-(own[i]==z?z.z:o.u[4]));delete sd[o.u[0]];if(!dx&&!dz){delete sm[o.u[0]];return}sm[o.u[0]]={d:[dx,gdy(l,o.b,dx,dz),dz],n:o.u[1],f:[o.u[2],o.u[3],o.u[4]]};n++});
   if(gone)out.push(gone+' blast stone'+(gone>1?'s':'')+' taken away (no build zone left for '+(gone>1?'them':'it')+')');
   if(n)out.push(n+' blast stone'+(n>1?'s':'')+' moved with '+(n>1?'their build zones':'its build zone'))}

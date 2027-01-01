@@ -1008,3 +1008,15 @@ while others come in.
 - Open: which stones the user could not blast (a game level or a changed one). A blast stone moved by the
   editor has still not been tried on the headset.
 
+## No platform under a blast stone (2027-01-01)
+
+- Decision of the user: never a platform under a mineral, only a build zone.
+- Done in random levels: a blast stone only takes a build zone that carries no platform (`pz` in `makeLevel`);
+  for blast stones that cannot move (`S.lmin`, level 4) a zone with a platform on that cell changes places with
+  one without (`applyZones`). Not enforced when the user drags a platform by hand, nor in the AI design path.
+- Seen: on the game's own map 1 of 2 stones in level 4 and 3 of 7 in level 5 lie under a platform. The game
+  normally puts platforms on build zones by chance at the start (map places ignored), so this says nothing
+  about what the game does itself.
+- Tested in the browser: levels 4 and 5, 8 random levels each: 0 stones under a platform, every stone on a
+  build zone, every platform on a build zone. Not tested in the game.
+
