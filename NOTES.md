@@ -876,3 +876,15 @@ out of the message; taken to be level 23: three bases, one spawn point).
   others). Levels 1 and 16 as before. Some tries take 2 to 4 seconds.
   Not tested: a build of these levels, and where the enemies walk in the game (whether they use the branches to
   the other bases of level 23 is unknown).
+
+## Corruptors end with the walking enemies (2027-01-01)
+
+Reported by the user with a picture of a random wave: the walking enemies were in after 25 seconds, while
+corruptor groups kept coming every 14 seconds until 2:11. The earlier rule only made a corruptor group *start*
+while others come in.
+- Now (`genWaves`, last pass): in every wave a corruptor group's last one comes in no later than the last enemy
+  that walks to the base. In this order: the group starts earlier (not before the first walker), then comes in
+  faster (not under 1 s apart), and only then gets smaller. Kept boss groups are not changed.
+- Tested in the browser: 600 generated wave sets over 30 levels, 699 corruptor groups: none ends after the last
+  walker, none starts before the first, none alone. 323 of them now come in less than 3 s apart; 6 shrank to one
+  corruptor. Not tested in the game: whether corruptors that close together are too hard.
