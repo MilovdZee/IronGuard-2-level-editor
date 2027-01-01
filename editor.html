@@ -709,6 +709,14 @@ function gatePlan(l,M,n,rnd){const G=ginfo(l),starts=G.stubs.map(s=>ck(...s.c)),
    const all=dist(new Set([...cur,k]));if(all.some(d=>d>=1e9))continue;const gain=sum(dist(new Set([k])))-d0+sum(all)-dc;if(useful&&gain<=0)continue;const sc=Math.min(gain,6)+rnd()*4;if(!best||sc>best.sc)best={k,sc}}
   if(!best)break;out.push({k:best.k,mask:M.get(best.k),useful})}
  return out}
+// which connected base entrances are really walked to (asked by the user: enemies always take the shortest way, so every entrance in
+// use must be the end of one). An entrance counts when, for some spawn point and some choice of open and closed gates, it is the one
+// nearest entrance; two entrances at the same distance do not count, as it is not known which one the game picks
+function entUse(l,M,gates){const G=ginfo(l),gk=(gates||[]).map(g=>g.k),ent=G.entries.map(e=>ck(...e.c)).filter(k=>M.has(k)),isE=new Set(ent),won=new Set();
+ for(let c=0;c<1<<gk.length;c++){const cut=new Set(gk.filter((_,i)=>c>>i&1));for(const s of G.stubs){if(!s)continue;const k0=ck(...s.c);if(!M.has(k0)||cut.has(k0))continue;const D=new Map([[k0,0]]),q=[k0];
+   for(let i=0;i<q.length;i++){const k=q[i];if(isE.has(k))continue;const m=M.get(k),[x,z]=un(k);for(let j=0;j<4;j++)if(m>>j&1){const nk=ck(x+GD[j][0],z+GD[j][1]);if(M.has(nk)&&!cut.has(nk)&&!D.has(nk)){D.set(nk,D.get(k)+1);q.push(nk)}}}
+   let b=1e9,w=null,tie=false;for(const k of ent){const d=D.get(k);if(d===undefined)continue;if(d<b){b=d;w=k;tie=false}else if(d==b)tie=true}if(w&&!tie)won.add(w)}}
+ return {used:won.size,idle:ent.length-won.size}}
 // a random road: from the first free cell at every spawn point to an entrance of the base platform, or onto an earlier road
 function genRoad(l,rnd,len,nent){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,entK=new Map(G.entries.map(e=>[ck(...e.c),e])),stubK=new Set(G.stubs.map(s=>ck(...s.c))),hard=new Set([...G.pcells,...G.fixed]),NB=new Set(G.entries.map(e=>e.b));
  // a level without a T piece (19 and 24 have a crossing only) would get a crossing with an arm that leads nowhere at every junction.
@@ -718,7 +726,8 @@ function genRoad(l,rnd,len,nent){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,e
  // nent: how many entrances of the base(s) the roads should use (asked by the user; 0 = as it comes). Roads from the spawn points end at
  // a fresh entrance until that many are in use and join another road after that; entrances still missing get a branch to the side of a
  // straight piece of road (needs T pieces). A road that matches the number is preferred; when none is found the nearest one is used
- const ET=Math.max(0,Math.min(nent||0,G.entries.length));
+ // Without gates every spawn point has one shortest way, so no more entrances than spawn points can be in use
+ const nG0=gateUnits(l).length,ET=Math.max(0,Math.min(nent||0,G.entries.length,nG0?99:G.stubs.length));genRoad.cap=nG0?G.entries.length:Math.min(G.entries.length,G.stubs.length);
  const okCell=(c,k)=>c[0]>=x0&&c[0]<=x1&&c[1]>=z0&&c[1]<=z1&&!hard.has(k)&&(stubK.has(k)||entK.has(k)||!(S&&S.block.has(k)));
  genRoad.why='';genRoad.short=false;let best=null,bestF=0,bestOk=false,tries=0;const nG=hasT?gateUnits(l).length:0,T0=Date.now();for(let att=0;att<(nG?1500:300);att++){if(best&&att>300&&Date.now()-T0>4000)break;let pend=null,nx=0;const used=new Map(),paths=[],reached=new Set(),K=att<200||len>2?[.6,2.5,5,5,6][len]||2.5:.3,W=new Map();let fail=false;
   const joinable=(k,j)=>{const u=used.get(k);if(!(u.axis>=0&&(j&1)!=u.axis))return false;if(hasT)return true;if(!xmode||entK.has(k)||stubK.has(k))return false;const c=un(k),o=[c[0]+GD[j][0],c[1]+GD[j][1]],ok=ck(...o);return okCell(o,ok)&&!used.has(ok)&&!entK.has(ok)};
@@ -762,7 +771,7 @@ function genRoad(l,rnd,len,nent){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,e
     if(hasT)for(const e of mix(G.entries.filter(e=>e.b==bi)))if(spur(e)){reached.add(bi);made=true;break}
     if(!made){fail=true;break}}}
   const entN=()=>G.entries.filter(e=>used.has(ck(...e.c))).length;
-  if(!fail&&ET&&hasT&&entN()<ET)for(const e of mix(G.entries.filter(e=>!used.has(ck(...e.c))))){if(entN()>=ET)break;spur(e)}
+  if(!fail&&ET&&hasT&&nG&&entN()<ET)for(const e of mix(G.entries.filter(e=>!used.has(ck(...e.c))))){if(entN()>=ET)break;spur(e)}
   if(!fail)paths.ne=entN();
   if(!fail){const R=roadMasks(l,paths);if(!R.errs.length){const P=roadPlan(l,R.M),f=P.n/P.max,long=len>2,lo=(long||att<150?[0,.55,.8,1.2,1.6][len]:0)*(nG?.7:1),hi=[.6,.85,1,1.6,2.2][len]*(nG?.85:1);if(!P.fits)genRoad.why='room';
    const ok=P.fits&&((f>=lo&&f<=hi)||(!long&&att>=250));if(ok||(P.fits&&long&&f<=hi)){
@@ -794,7 +803,7 @@ function genRoad(l,rnd,len,nent){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,e
        if(dead>=0){loops.splice(dead,1);continue}{const sk=new Set();(paths.spurs||[]).forEach(p=>p.forEach(c=>sk.add(ck(...c))));paths.dead=[...R.M.keys()].filter(k=>!use.has(k)&&!sk.has(k)).length}break}if(!loops.length){paths.gates=[];paths.dead=0;break}loops.pop()}}
     // a level that has a crossing keeps one (asked by the user). With T pieces at hand: the free side of a junction gets a side
     // road that runs into the side of another straight piece of road, which turns the junction into a crossing. It is laid before the gates and their side roads are planned
-    const ng=nG?paths.gates.filter(g=>g.useful).length:0;const nd=nG?paths.dead||0:0,eok=!ET||paths.ne==ET;if(ok&&ng==nG&&!nd&&(xok||att>=250)&&(eok||att>=280))return paths;const sc=ng*100+(nG?paths.gates.length*10:0)+(ok?5:0)+(xok?1000:0)+f-nd*3+(ET?500-200*Math.abs(paths.ne-ET):0);if(sc>bestF){bestF=sc;best=paths;bestOk=ok}if(nG&&ok&&++tries>=700)break}}}}
+    const ng=nG?paths.gates.filter(g=>g.useful).length:0;const nd=nG?paths.dead||0:0;{const U=entUse(l,roadMasks(l,paths).M,paths.gates);paths.ne=U.used;paths.idle=U.idle}const eok=(!ET||paths.ne==ET)&&!paths.idle;if(ok&&ng==nG&&!nd&&(xok||att>=250)&&(eok||att>=280))return paths;const sc=ng*100+(nG?paths.gates.length*10:0)+(ok?5:0)+(xok?1000:0)+f-nd*3+(ET?500-200*Math.abs(paths.ne-ET):0)-300*paths.idle;if(sc>bestF){bestF=sc;best=paths;bestOk=ok}if(nG&&ok&&++tries>=700)break}}}}
  genRoad.short=!!best&&!bestOk;return best}
 // the road cells that lie on a shortest way from a spawn point to the base, for some choice of open and closed gates
 // (enemies are taken to walk the shortest open way). A cell that is never in this set is road that is never used.
@@ -1049,6 +1058,7 @@ function makeLevel(l,des,rnd){const G=ginfo(l),S=gscen(l),out=[];undo.push([{l,a
  if(des.waves){const st=des.waves.slice().sort((a,b)=>a[1]-b[1]);if(JSON.stringify(st)==JSON.stringify(LEVELS[l].waves.streams))delete wmods[l];else wmods[l]=st;out.push(`${new Set(st.map(s=>s[1])).size} waves with ${st.reduce((a,s)=>a+s[7],0)} enemies`)}
  if(des.money!==undefined){if(des.money==LEVELS[l].waves.money)delete mmods[l];else mmods[l]=des.money;out.push('starting money '+des.money)}
  for(const o of [mods,smods,sdel])if(o[l]&&!Object.keys(o[l]).length)delete o[l];for(const k in AREA)delete aimg[l+k];$('wlist').dataset.k='';scen=null;sel=null;group.clear();persist();render();return out}
+const entSay=(P,want)=>{const n=P.ne,e=n+' base entrance'+(n>1?'s':'');let t=want?(n==want?` ${e} in use.`:` NOTE: ${e} in use, not ${want}: `+(want>genRoad.cap?`enemies take the shortest way, so this level can have ${genRoad.cap} at most.`:'no road was found with that number.')):'';if(P.idle)t+=` NOTE: ${P.idle} connected base entrance${P.idle>1?'s are':' is'} on no shortest way, so no enemy walks to ${P.idle>1?'them':'it'}.`;return t};
 const gsay=(t,bad)=>{const e=$('gmsg');e.textContent=t;e.style.color=bad?'#ff8a80':''};
 function gready(l){const G=ginfo(l);if(G.err.length){gsay('This level cannot be made anew: '+G.err.join('; ')+'.',1);return false}if(!gscen(l)){loadModel(l);gsay('The 3D model of this level is still loading. Try again in a moment.',1);return false}return true}
 function doRandom(seed){const l=lv,on=k=>$(k).checked;if(!gready(l))return;const rnd=mrand(seed),des={},G=ginfo(l);$('gseed').value=seed;
@@ -1056,7 +1066,7 @@ function doRandom(seed){const l=lv,on=k=>$(k).checked;if(!gready(l))return;const
  if(on('groad')||on('gzone'))des.zones='auto';
  des.crates=on('gcrate');des.scenery=on('gscen')?'shuffle':des.zones?'fix':null;des.floor=on('gfloor');if(on('gwave'))des.waves=genWaves(l,rnd,+$('gdiff').value,{old:waysOwn(l),now:ways(l,des.roads?roadMasks(l,des.roads).M:roadNow(l))});
  if(!des.roads&&!des.zones&&!des.crates&&!des.scenery&&!des.floor&&!des.waves){gsay('Tick at least one part.',1);return}
- gsay('Made with number '+seed+': '+makeLevel(l,des,rnd).join(', ')+'. Undo takes it all back in one step.'+(des.roads&&genRoad.short?' The road is shorter than asked: this level has no room for a longer one.':'')+(des.roads&&parseInt($('gent').value)>0?(des.roads.ne==Math.min(parseInt($('gent').value),G.entries.length)?` ${des.roads.ne} base entrance${des.roads.ne>1?'s':''} in use`+(parseInt($('gent').value)>G.entries.length?' (this level has no more).':'.'):` NOTE: ${des.roads.ne} base entrance${des.roads.ne>1?'s':''} in use, not ${parseInt($('gent').value)}: `+(parseInt($('gent').value)>G.entries.length?`this level has only ${G.entries.length}.`:'no road was found with that number.')):''));return true}
+ gsay('Made with number '+seed+': '+makeLevel(l,des,rnd).join(', ')+'. Undo takes it all back in one step.'+(des.roads&&genRoad.short?' The road is shorter than asked: this level has no room for a longer one.':'')+(des.roads?entSay(des.roads,parseInt($('gent').value)||0):''));return true}
 // all levels in one go: each level is made with the same number; a level that gives no road with it tries number+1000, +2000, ...
 let gbusy=false;
 async function doAll(seed){if(gbusy)return;const ls=Object.keys(LEVELS).map(Number).sort((a,b)=>a-b),wait=ms=>new Promise(r=>setTimeout(r,ms)),btn=['grand','gagain','gall','gallagain'];

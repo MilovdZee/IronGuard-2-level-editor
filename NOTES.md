@@ -957,3 +957,21 @@ while others come in.
 - Seen while testing: with more entrances in use the shortest way gets shorter, so the wave rule gives fewer
   enemies (level 3: 160 with 1 entrance, 40 with 3).
 
+## Every connected base entrance must really be walked to (2027-01-01)
+
+- Told by the user: enemies always take the shortest route, so make sure all base entrances are actually used;
+  the shortest route only changes with blockers (gates), which are dynamic.
+- `entUse(l,M,gates)`: an entrance counts when, for some spawn point and some setting of open and closed gates,
+  it is the one nearest entrance. Two entrances at the same distance do not count (Claude's choice: unknown
+  which one the game picks).
+- `genRoad`: a road with a connected entrance that no enemy walks to is rejected while better ones can be found
+  (score -300 each); `paths.ne` = entrances walked to, `paths.idle` = connected but not walked to; the message
+  names both. Without gates no more entrances than spawn points can be in use, so the target is capped at
+  that (`genRoad.cap`) and the message says so; the branches to extra entrances are only made in levels with
+  gates. This replaces the first version of the same day, which counted connected entrances (level 3 then got
+  4 connected with 2 spawn points, two of them never walked to).
+- Tested in the browser: level 3 (no gates, 2 spawn points) targets 0-3 and level 1 targets 0-3, 5 numbers each:
+  0 idle entrances, 2 at most; level 13 (4 gates) target 3, 3 numbers: 3 in use, 0 idle. Level 3 made in full
+  with 3, 2 and empty. Not tested: other levels, level 23 (three bases, one spawn point: its bases keep their
+  roads by the earlier rule, the message will name entrances nobody walks to), and the game.
+
