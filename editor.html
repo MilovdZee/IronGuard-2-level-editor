@@ -444,11 +444,11 @@ function enemyList(){const used=new Set(wv(lv).map(s=>s[2]));$('elist').innerHTM
 function wpush(l){undo.push([{l,w:JSON.stringify([wmods[l]||null,mmods[l]===undefined?null:mmods[l]])}])}
 function wset(l,st){st=st.slice().sort((a,b)=>a[1]-b[1]);if(JSON.stringify(st)==JSON.stringify(LEVELS[l].waves.streams))delete wmods[l];else wmods[l]=st;persist();render()}
 const wnew=l=>Math.max(9000,...wv(l).map(s=>s[0]))+1,mmss=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-function wavesUI(){const box=$('wlist');if(!box||tab!='wave')return;const st=wv(lv),key=lv+'|'+wmoney(lv)+'|'+JSON.stringify(st);if(box.dataset.k===key)return;box.dataset.k=key;$('wmoney').value=wmoney(lv);enemyList();
+function wavesUI(){const box=$('wlist');if(!box||tab!='wave')return;const st=wv(lv),way=ways(lv,roadNow(lv)),key=lv+'|'+wmoney(lv)+'|'+JSON.stringify(st)+JSON.stringify(way);if(box.dataset.k===key)return;box.dataset.k=key;$('wmoney').value=wmoney(lv);enemyList();
  const ns=LEVELS[lv].items.filter(i=>i.kind=='spawn').length,maxsp=Math.max(1,ns,...st.filter(s=>!s[4]).map(s=>s[3])),waves=[...new Set(st.map(s=>s[1]))].sort((a,b)=>a-b),par=new Set(st.filter(s=>s[4]).map(s=>s[3])),carr=st.filter(s=>CARRY.test(s[2])||par.has(s[0]));
- $('wsum').textContent=`${LEVELS[lv].type||''} level · ${waves.length} wave${waves.length>1?'s':''} · ${st.length} groups · ${st.reduce((a,s)=>a+s[7],0)} enemies`+(wmods[lv]?' · changed':'');
+ $('wsum').textContent=`${LEVELS[lv].type||''} level · ${waves.length} wave${waves.length>1?'s':''} · ${st.length} groups · ${st.reduce((a,s)=>a+s[7],0)} enemies`+(wmods[lv]?' · changed':'')+` · heaviest wave needs ${Math.round(Math.max(0,...waves.map(w=>waveNeed(st.filter(s=>s[1]==w),way))))} damage a second (the game's own waves on the game's own road: ${Math.round(Math.max(0,...[...new Set(LEVELS[lv].waves.streams.map(s=>s[1]))].map(w=>waveNeed(LEVELS[lv].waves.streams.filter(s=>s[1]==w),waysOwn(lv)))))})`;$('wsum').title='Damage a second: what your towers together must at least do to let nobody of the wave reach the base. It goes up with more, stronger or faster enemies and with enemies closer together, and down with a longer road.';
  box.innerHTML=waves.map((w,wi)=>{const ss=st.filter(s=>s[1]==w).sort((a,b)=>a[5]-b[5]),dur=Math.max(0,...ss.filter(s=>!s[4]).map(s=>s[5]+s[6]*(s[7]-1)));
-  return `<div class="wv" data-w="${w}"><div class="wh"><b>Wave ${w}</b><span class="note">${ss.reduce((a,s)=>a+s[7],0)} enemies · the last one starts at ${mmss(dur)}</span><span class="wb"><button data-a="up" title="Move this wave earlier" ${wi?'':'disabled'}>↑</button><button data-a="dn" title="Move this wave later" ${wi<waves.length-1?'':'disabled'}>↓</button><button data-a="dup" title="Add a copy of this wave after it">Copy</button><button data-a="del" title="Delete this wave" ${waves.length>1?'':'disabled'}>Delete</button></span></div><table><tr><th>#</th><th>Enemy</th><th>Comes from</th><th>Start s</th><th>Every s</th><th>Count</th><th>Health</th><th>Shield</th><th>Money</th><th></th></tr>`+
+  return `<div class="wv" data-w="${w}"><div class="wh"><b>Wave ${w}</b><span class="note">${ss.reduce((a,s)=>a+s[7],0)} enemies · the last one starts at ${mmss(dur)} · needs ${Math.round(waveNeed(ss,way))} damage a second</span><span class="wb"><button data-a="up" title="Move this wave earlier" ${wi?'':'disabled'}>↑</button><button data-a="dn" title="Move this wave later" ${wi<waves.length-1?'':'disabled'}>↓</button><button data-a="dup" title="Add a copy of this wave after it">Copy</button><button data-a="del" title="Delete this wave" ${waves.length>1?'':'disabled'}>Delete</button></span></div><table><tr><th>#</th><th>Enemy</th><th>Comes from</th><th>Start s</th><th>Every s</th><th>Count</th><th>Health</th><th>Shield</th><th>Money</th><th></th></tr>`+
    ss.map(s=>`<tr data-id="${s[0]}"><td class="note">${s[0]}</td><td><div class="we">${EPIC[s[2]]?`<img src="${EPIC[s[2]]}" alt="">`:''}<select data-f="2">${ENEMIES.list.map(e=>`<option${e[0]==s[2]?' selected':''}>${e[0]}</option>`).join('')}</select></div></td><td><select data-f="3">${Array.from({length:maxsp},(_,i)=>`<option value="s${i+1}"${!s[4]&&s[3]==i+1?' selected':''}>Spawn ${i+1}</option>`).join('')}${carr.filter(c=>c[0]!=s[0]).map(c=>`<option value="p${c[0]}"${s[4]&&s[3]==c[0]?' selected':''}>#${c[0]} ${c[2]}</option>`).join('')}</select></td>`+[5,6].map(f=>`<td><input type="number" min="0" step="0.5" data-f="${f}" value="${s[f]/1000}"></td>`).join('')+[7,8,9,10].map(f=>`<td><input type="number" min="${f==7?1:0}" step="1" data-f="${f}" value="${s[f]}"></td>`).join('')+`<td><button data-a="rm" title="Remove this group">×</button></td></tr>`).join('')+`</table><button data-a="add">Add a group of enemies</button></div>`}).join('')}
 $('wlist').addEventListener('change',e=>{const t=e.target,tr=t.closest('tr[data-id]');if(!tr||!t.dataset.f)return;const id=+tr.dataset.id,f=+t.dataset.f,st=wv(lv).map(s=>s.slice()),s=st.find(x=>x[0]==id);if(!s)return;wpush(lv);
  if(f==2){s[2]=t.value;const d=EDEF[s[2]];if(d){s[8]=d.hp;s[9]=d.sh;s[10]=s[4]?0:d.rw}}else if(f==3){s[4]=t.value[0]=='p'?1:0;s[3]=+t.value.slice(1);if(s[4])s[10]=0}
@@ -942,9 +942,29 @@ function applyFloor(l,rnd){const F=floors[l],G=ginfo(l);if(!F||!F.ready)return 0
   for(let z=Math.max(0,Math.floor(cz-R));z<=Math.min(FRES-1,Math.ceil(cz+R));z++)for(let x=Math.max(0,Math.floor(cx-R));x<=Math.min(FRES-1,Math.ceil(cx+R));x++){const d=Math.hypot(x+.5-cx,z+.5-cz)/R;if(d>1)continue;let a=Math.min(1,(1-d)/.6);a=a*a*(3-2*a);if(a<.01)continue;
    const i=z*FRES+x,o=i*4,p=F.P[i],s=p>=0?[p>>>24,(p>>>16)&255,(p>>>8)&255,p&255]:[B[o],B[o+1],B[o+2],B[o+3]];F.P[i]=fpack(...s.map((v,j)=>Math.round(v+((j==k?255:0)-v)*a)))}}
  for(let i=0;i<FRES*FRES;i++)floorCol(F,i);F.dirty=true;floorRuns(l);return n}
+// how heavy a wave is, as one number (asked by the user, to keep a wave as hard on a long road as on a short one): the damage a second that the
+// towers together must at least do to let nobody reach the base. Every enemy that walks is on the road from the moment it comes in until it is at
+// the base (way / speed); for every stretch of time, the health and shield of all enemies that come in and would arrive within it must be shot
+// away within it. The number is the highest of health / seconds over all such stretches. So it goes up with more or stronger or faster enemies
+// and with enemies closer together, and down with a longer road. Corruptors (never walk to the base) and enemies with speed 0 are left out;
+// carried groups count as walking the whole way from the moment their carrier comes in. Gates are taken as open.
+const ESPD={};for(const e of ENEMIES.list)ESPD[e[0]]=e[3];
+function roadNow(l){const G=ginfo(l),sm=smods[l]||{},sd=sdel[l]||{},M=new Map(),byId=new Map();
+ for(const t of G.tiles.values()){byId.set(t.it.id,t);if(sd[t.it.id])continue;const c=sm[t.it.id];M.set(c?ck(Math.round(t.it.x+c.d[0]),Math.round(t.it.z+c.d[2])):t.k,t.mask)}
+ for(const k in sm){const c=sm[k],t=c.src!==undefined&&byId.get(c.src);if(t)M.set(ck(Math.round(c.f[0]+c.d[0]),Math.round(c.f[2]+c.d[2])),rotMask(t.mask,c.rot||0))}return M}
+// metres an enemy walks from every spawn point to the nearest base, over a road given as cell -> open sides
+function ways(l,M){const G=ginfo(l),W={},strict=k=>{const m=M.get(k),[x,z]=un(k);for(let j=0;j<4;j++)if(m>>j&1&&G.pcells.has(ck(x+GD[j][0],z+GD[j][1])))return true;return false},loose=k=>{const [x,z]=un(k);return GD.some(d=>G.pcells.has(ck(x+d[0],z+d[1])))},goal=[...M.keys()].some(strict)?strict:loose;
+ for(const s of G.stubs){if(!s)continue;const k0=ck(...s.c);if(!M.has(k0))continue;const D=new Map([[k0,0]]),q=[k0];
+  for(let i=0;i<q.length;i++){const k=q[i];if(goal(k)){W[s.n]=D.get(k)+3;break}const m=M.get(k),[x,z]=un(k);for(let j=0;j<4;j++)if(m>>j&1){const nk=ck(x+GD[j][0],z+GD[j][1]);if(M.has(nk)&&!D.has(nk)){D.set(nk,D.get(k)+1);q.push(nk)}}}}
+ const v=Object.values(W);W.def=v.length?v.reduce((a,b)=>a+b,0)/v.length:12;return W}
+const waysOwn=l=>{const L=LEVELS[l];if(!L._wo){const M=new Map();for(const t of ginfo(l).tiles.values())M.set(t.k,t.mask);L._wo=ways(l,M)}return L._wo};
+function waveNeed(st,way){const ev=[],by=new Map(st.map(s=>[s[0],s]));
+ for(const s of st){if(LONER.test(s[2]))continue;let p=s,t0=0,g=0;while(p[4]&&by.has(p[3])&&g++<5){p=by.get(p[3]);t0+=p[5]}if(p[4])continue;const v=ESPD[s[2]];if(!v)continue;
+  const L=way[p[3]]||way.def,h=s[8]+s[9];for(let i=0;i<s[7];i++){const t=(t0+s[5]+i*s[6])/1000;ev.push([t,t+L/v,h])}}
+ ev.sort((a,b)=>a[1]-b[1]);let best=0;for(const a of new Set(ev.map(e=>e[0]))){let sum=0;for(const e of ev)if(e[0]>=a){sum+=e[2];const r=sum/(e[1]-a);if(r>best)best=r}}return best}
 // waves: the same number of waves, about as heavy as the game's own times the chosen difficulty; boss groups are kept as they are
 function wkeep(l){const O=LEVELS[l].waves.streams,keep=new Set(O.filter(s=>/^Boss/.test(s[2])).map(s=>s[0]));for(let ch=true;ch;){ch=false;for(const s of O)if(s[4]&&keep.has(s[0])!=keep.has(s[3])&&O.some(p=>p[0]==s[3])){keep.add(s[0]);keep.add(s[3]);ch=true}}return keep}
-function genWaves(l,rnd,diff){const O=LEVELS[l].waves.streams,keep=wkeep(l),nW=Math.max(...O.map(s=>s[1])),sp=[...new Set(O.filter(s=>!s[4]).map(s=>s[3]))],free=O.filter(s=>!keep.has(s[0])),plain=free.filter(s=>!s[4]&&!CARRY.test(s[2])),per={};
+function genWaves(l,rnd,diff,way){const O=LEVELS[l].waves.streams,keep=wkeep(l),nW=Math.max(...O.map(s=>s[1])),sp=[...new Set(O.filter(s=>!s[4]).map(s=>s[3]))],free=O.filter(s=>!keep.has(s[0])),plain=free.filter(s=>!s[4]&&!CARRY.test(s[2])),per={};
  const tough=e=>EDEF[e].hp+EDEF[e].sh,pool=[...new Set(plain.map(s=>s[2]))].sort((a,b)=>tough(a)-tough(b)),pick=a=>a[Math.floor(rnd()*a.length)];for(const s of plain)(per[s[2]]=per[s[2]]||[]).push(s[6]);
  const med=e=>{const a=(per[e]||[3000]).slice().sort((x,y)=>x-y);return a[a.length>>1]||3000},car=free.filter(s=>!s[4]&&CARRY.test(s[2])&&free.some(c=>c[4]&&c[3]==s[0]));
  if(!pool.length)return O.map(s=>s.slice());let id=Math.max(9000,...O.map(s=>s[0]));const out=O.filter(s=>keep.has(s[0])).map(s=>s.slice());
@@ -964,6 +984,14 @@ function genWaves(l,rnd,diff){const O=LEVELS[l].waves.streams,keep=wkeep(l),nW=M
   if(walk.length){if(!others().length){const s=gs[0],e=pick(walk.slice(0,Math.max(1,Math.ceil(walk.length*w/nW)))),d=EDEF[e],n=Math.max(1,Math.min(40,Math.round(Math.max(0,B)/g/(tough(e)||1))));s[2]=e;s[5]=0;s[6]=n>1?Math.max(300,Math.round(med(e)/100)*100):med(e);s[7]=n;s[8]=d.hp;s[9]=d.sh;s[10]=d.rw}
    const ot=others();for(const s of gs)if(LONER.test(s[2])){const o=pick(ot),end=o[5]+o[6]*(o[7]-1);s[5]=Math.min(end,o[5]+Math.floor(rnd()*(end-o[5])/500)*500)}}
   out.push(...gs)}
+ // as hard on the road of now as it would be on the game's own road (asked by the user): every group keeps the time it takes to come in and gets
+ // more enemies for a longer road (so they come closer together) and fewer for a shorter one. Pressing the whole wave together in time
+ // instead was tried and dropped: a wave that takes less time than the walk to the base ended up as one clump of a few seconds.
+ // Kept groups and carriers stay as they are; the first wave may end lower, it is made the lightest afterwards
+ if(way&&JSON.stringify(way.old)!=JSON.stringify(way.now))for(const w of ws){const all=out.filter(s=>s[1]==w),A=waveNeed(all,way.old);if(!A)continue;
+  const gs=all.filter(s=>!s[4]&&!keep.has(s[0])&&!CARRY.test(s[2])),o=gs.map(s=>[s[6],s[7]]),N=()=>waveNeed(all,way.now);
+  const set=f=>gs.forEach((s,i)=>{const [p,n]=o[i];s[7]=Math.max(1,Math.min(40,Math.round(n*f)));s[6]=n>1&&s[7]>1?Math.max(300,Math.round(p*(n-1)/(s[7]-1)/100)*100):p});
+  let lo=.25,hi=4;for(let i=0;i<12;i++){const f=Math.sqrt(lo*hi);set(f);if(N()<A)lo=f;else hi=f}set(lo);const d=Math.abs(N()-A);set(hi);if(Math.abs(N()-A)>d)set(lo)}
  if(ws.length>1){const w1=ws[0],mn=Math.min(...ws.slice(1).map(wsum));for(let i=0;i<300&&wsum(w1)>=mn;i++){const s=out.filter(s=>s[1]==w1&&!s[4]&&s[7]>1).sort((a,b)=>b[7]*(b[8]+b[9])-a[7]*(a[8]+a[9]))[0];if(!s)break;s[7]--}
   const ot=out.filter(s=>s[1]==w1&&!s[4]&&!LONER.test(s[2]));for(const s of out)if(s[1]==w1&&!s[4]&&LONER.test(s[2])&&ot.length&&!ot.some(o=>s[5]>=o[5]&&s[5]<=o[5]+o[6]*(o[7]-1)))s[5]=ot[0][5]}
  // corruptors also stop coming when the last enemy that walks to the base has come in (asked by the user: else the air stays full of
@@ -1014,7 +1042,7 @@ function gready(l){const G=ginfo(l);if(G.err.length){gsay('This level cannot be 
 function doRandom(seed){const l=lv,on=k=>$(k).checked;if(!gready(l))return;const rnd=mrand(seed),des={},G=ginfo(l);$('gseed').value=seed;
  if(on('groad')){des.roads=genRoad(l,rnd,+$('glen').value);if(!des.roads){gsay(genRoad.why=='room'?'No road was found that fits: the file of this level has room for only a few extra road tiles. Try again, or pick a shorter road.':'No road could be made with this number. Try again, or pick a shorter road.',1);return}}
  if(on('groad')||on('gzone'))des.zones='auto';
- des.crates=on('gcrate');des.scenery=on('gscen')?'shuffle':des.zones?'fix':null;des.floor=on('gfloor');if(on('gwave'))des.waves=genWaves(l,rnd,+$('gdiff').value);
+ des.crates=on('gcrate');des.scenery=on('gscen')?'shuffle':des.zones?'fix':null;des.floor=on('gfloor');if(on('gwave'))des.waves=genWaves(l,rnd,+$('gdiff').value,{old:waysOwn(l),now:ways(l,des.roads?roadMasks(l,des.roads).M:roadNow(l))});
  if(!des.roads&&!des.zones&&!des.crates&&!des.scenery&&!des.floor&&!des.waves){gsay('Tick at least one part.',1);return}
  gsay('Made with number '+seed+': '+makeLevel(l,des,rnd).join(', ')+'. Undo takes it all back in one step.'+(des.roads&&genRoad.short?' The road is shorter than asked: this level has no room for a longer one.':''));return true}
 // all levels in one go: each level is made with the same number; a level that gives no road with it tries number+1000, +2000, ...

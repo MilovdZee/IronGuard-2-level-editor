@@ -47,6 +47,9 @@ What a random level keeps to:
 - street lights stay with the road: beside it, on straight pieces first, spread evenly, and never on the road itself
 - an object that carries a sign is never taken away; it always gets a place
 - waves get heavier, with the first one the lightest; enemies that never walk to the base never come alone
+- waves are as hard on a long road as on a short one: a longer road gets more enemies in the same time, a shorter
+  one fewer. The Waves tab shows the number behind this for every wave: the damage a second your towers must at
+  least do to let nobody reach the base
 
 What it cannot do: add a 31st level (the game's level list is fixed). Not built: making a level larger, and
 changing turrets, upgrades and the enemies themselves.

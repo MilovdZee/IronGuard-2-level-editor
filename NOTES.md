@@ -892,3 +892,28 @@ while others come in.
   was Claude's guess). Every generated corruptor group has a period of 3 s or more; a group that then runs past
   the last walker gets smaller. Same test again (600 sets, 699 groups): none late, none early, none alone,
   smallest period 3 s; the corruptors in all sets together went from 16112 to 13185 (18% fewer).
+
+## A number for how hard a wave is, and the same difficulty on every road length (2027-01-01)
+
+- Asked by the user: put a number on the difficulty of a wave, so a wave on a long road is as hard as on a short
+  one; the user expected that how close the enemies come matters.
+- The number (`waveNeed`): the damage a second the towers together must at least do to let nobody reach the
+  base. Every walking enemy is on the road from coming in until way / speed later; over every stretch of time,
+  the health + shield of all enemies that come in and would arrive within it, divided by its seconds; the highest
+  value counts. Goes up with more, stronger, faster or closer enemies, down with a longer road. Left out:
+  corruptors and speed 0 enemies. Assumed, not known from the game: carried groups walk the whole way from when
+  their carrier comes in; speed is in metres a second (1 tile = 1 m); gates open; shortest way to the nearest base.
+- `ways(l,M)` gives the way per spawn point, `roadNow(l)` the road as it lies now, `waysOwn(l)` the game's own.
+- `genWaves` makes the waves as before and then, per wave, changes the number of enemies of each free group
+  (group keeps its duration, so more enemies come closer together) until the number on the new road equals
+  the number the same wave has on the game's own road. Only runs when the ways differ. Kept boss groups and
+  carriers are not changed.
+- Tried and dropped: pressing the whole wave together in time with the same number of enemies. Waves last
+  shorter than the walk to the base, so that gave clumps of a few seconds.
+- The Waves tab shows the number per wave and the heaviest wave next to that of the game's own level.
+- Tested in the browser, level 1 only, 40 roads (5 lengths x 8 numbers), 360 waves: 302 within 10% of the
+  target, 12 more than 25% off (small early waves: whole enemies only, one fast enemy alone on a short road
+  cannot be made lighter, and the first wave is made the lightest afterwards). Enemies per level: about 60-80 on
+  the shortest road, 95-115 as long as now, 130-190 on the longest. Corruptor rules still hold (none late, none
+  under 3 s). Not tested: in the game; whether the number matches how hard it feels; more kill money on long
+  roads (more enemies) is not weighed in; the AI design path does not use it.
