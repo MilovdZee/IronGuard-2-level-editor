@@ -729,3 +729,19 @@ Two different things are called stones:
 - A trial build (`build.py --dry`) of that set was started; painting the light takes over a minute per level,
   so a build of all 30 levels takes a long time. Result: see the next entry when it is there.
 - Not tested: a set of 30 on the headset.
+
+## Two builds at once (2027-01-01)
+
+- Fault found: `build.py` kept two short-lived work files (`route_old.zip`, `route_new.zip`) in
+  `builds/<name>/` and deleted them after every level. Two builds with the same name running at once removed
+  each other's file and both stopped with "No such file". It happened when Claude ran a trial build of the
+  30-level set (`--dry`) while the user built under the same default name `my_map_edit`.
+- Fix: the two files now live in a private temporary folder per build (`tempfile.mkdtemp`), removed afterwards.
+  `--dry` no longer creates the folder in `builds/`.
+- The user confirmed that the build works with the fix (2027-01-01). Trial build of the 30-level set: levels
+  1 to 22 built without errors in the first run before the clash; a second full run was still going when this
+  was written.
+- Correction to the entry "All levels at once": a build does not take over a minute per level; 22 levels took
+  about 3 minutes in the trial.
+- For Claude: never run a trial build in the user's folder while the user may be building; use `--name` with
+  a name of its own.

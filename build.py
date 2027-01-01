@@ -6,7 +6,7 @@
 
 The original OBB (see setup.py) is only ever opened for reading.
 """
-import sys, os, json, struct, zipfile, zlib, re, argparse, time, io, math, tempfile
+import sys, os, json, struct, zipfile, zlib, re, argparse, time, io, math, tempfile, shutil
 
 OBB = 'main.811.com.XlabDigital.IronGuard2.obb'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -643,7 +643,8 @@ def move_route_points(z, names, lv, route, moves, repl, workdir, areas=None, poi
             if op or cl: inner[f'graph{g}_extra.binary'] = bytes(ex); painted.append(f'{nm} area: {op} cells opened, {cl} closed')
     if not inner: return None
     wanted = dict(inner)
-    old = os.path.join(workdir, 'route_old.zip'); new = os.path.join(workdir, 'route_new.zip')
+    # two short-lived work files, in the system's temporary folder: a network folder can lose sight of a fresh file
+    tmpd = tempfile.mkdtemp(prefix='ig2_route_'); old = os.path.join(tmpd, 'route_old.zip'); new = os.path.join(tmpd, 'route_new.zip')
     with open(old, 'wb') as f: f.write(cache)
     for attempt in (0, 1, 2):
         if attempt == 1:   # win back space: repack unchanged parts that pack tighter than the original
@@ -658,7 +659,7 @@ def move_route_points(z, names, lv, route, moves, repl, workdir, areas=None, poi
             out = zip_without_extras(cache, inner)
         gap = len(cache) - len(out)
         if gap >= 0: break
-    os.remove(old); os.remove(new)
+    shutil.rmtree(tmpd, ignore_errors=True)
     grow = 0
     if gap < 0:   # it does not fit in its place: the route file gets longer (in steps of 16 bytes) and grow_route makes room
         grow = -(gap // 16) * 16; gap += grow   # the smallest form (the last attempt) is used, so it grows as little as possible
@@ -939,7 +940,8 @@ def main():
     ch.setdefault('changes', []); lvopt = {int(k): v for k, v in (ch.get('levels') or {}).items()}
     if not ch['changes'] and not lvopt: sys.exit('The changes file contains no changes.')
 
-    repl = {}; os.makedirs(outdir, exist_ok=True); donor = None
+    repl = {}; donor = None
+    if not a.dry: os.makedirs(outdir, exist_ok=True)
     with zipfile.ZipFile(SRC) as z:   # read-only
         names = set(z.namelist()); cd_start = z.start_dir
         for lv in sorted({c['level'] for c in ch['changes']} | set(lvopt)):
