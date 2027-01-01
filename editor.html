@@ -790,18 +790,76 @@ function applyZones(l,cells){const G=ginfo(l),want=new Map(cells.map(c=>[ck(...c
  for(const t of G.tps)if(t.z){const p=pos(l,t.z);put(l,t.p.id,[p[0],t.p.y,p[2]])}}
 function applyCrates(l,occ,rnd){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,c=[];for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=ck(x,z);if(!occ.has(k)&&!(S&&(S.block.has(k)||S.rock.has(k))))c.push([rnd(),x,z])}c.sort((a,b)=>a[0]-b[0]);
  let n=0;LEVELS[l].items.filter(i=>i.kind=='crate').forEach((it,i)=>{const v=c[i];if(v){const x=r3(v[1]+(rnd()-.5)*.5),z=r3(v[2]+(rnd()-.5)*.5);put(l,it.id,[x,r3(Math.max(0,S?S.F.ground(x,z):0)+GROUND),z]);n++}});return n}
-function applyScenery(l,occ,shuffle,rnd){const S=gscen(l),G=ginfo(l),[x0,x1,z0,z1]=G.b,sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{},tiny=new Map(),big=new Map(),go=[],F=S.F,full=(o,dx,dz)=>{const r=new Set(cellsOf(o.b,dx,dz)),n=new Map(),di=Math.round(dx*10),dj=Math.round(dz*10);for(const k of o.fp){const c=ck(Math.round(F.X+(k%F.W+di+.5)*.1),Math.round(F.Z+(Math.floor(k/F.W)+dj+.5)*.1)),v=(n.get(c)||0)+1;n.set(c,v);if(v==4)r.add(c)}return [...r]},rec=o=>({n:o.u[1],f:[o.u[2],o.u[3],o.u[4]]});let moved=0,gone=0;
- for(const o of S.mov){delete sm[o.u[0]];delete sd[o.u[0]];const cs=full(o,0,0);if(cs.some(k=>occ.has(k))||(shuffle&&o.cx>=x0-.5&&o.cx<=x1+.5&&o.cz>=z0-.5&&o.cz<=z1+.5))go.push(o);else cs.forEach(k=>big.set(k,(big.get(k)||0)+1))}
- go.sort((a,b)=>(b.b[1]-b.b[0])*(b.b[3]-b.b[2])-(a.b[1]-a.b[0])*(a.b[3]-a.b[2]));
+// street lights: a unit "Lamps" is a pair of lamps, one on each side of the road. They belong to the road (asked by the user), so
+// they are not shuffled with the loose scenery: a pair stays where the road still fits it and otherwise goes to a free place on the
+// road. kind: 'x' the pair lies along x (road along z), 'z' the other way,
+// 'p'/'n' a pair at a corner, on the diagonal where x and z have the same ('p') or opposite ('n') sign
+const LAMPS=/^Lamps( \(\d+\))?$/;
+function lampKind(l,o){const w=o.b[1]-o.b[0],d=o.b[3]-o.b[2];if(w>3*d)return 'x';if(d>3*w)return 'z';const m=models[l],sc=m.sc;let c=0;for(let i=0;i<m.no;i++){const q=m.objs[i];if(q[7]!=o.ui)continue;for(let t=q[4];t<q[4]+q[5];t++){const v=m.idx[t]*3;c+=(m.pos[v]*sc-o.cx)*(m.pos[v+2]*sc-o.cz)}}return c>=0?'p':'n'}
+function lampCell(road,x,z){const R=(a,b)=>road.has(ck(x+a,z+b)),e=R(1,0),w=R(-1,0),n=R(0,1),s=R(0,-1),c=e+w+n+s;if(!road.has(ck(x,z))||c!=2)return null;if(n&&s)return 'x';if(e&&w)return 'z';return (e?1:-1)*(n?1:-1)>0?'p':'n'}
+// a lamp never stands on the road surface itself (asked by the user). lampPosts: where the two posts of a pair stand, seen from the
+// unit's own point. onRoad: is this spot on the surface? A straight piece is a band along its middle line, a corner a quarter ring
+// around its inner corner, anything else (a crossing, an end) a band along each arm. LH: half the width of the surface plus a margin;
+// the game's own pairs stand 39 to 41 cm from the middle line
+const LH=.34;
+function lampPosts(l,o){if(o.posts)return o.posts;const m=models[l],sc=m.sc,r=[];for(let i=0;i<m.no;i++){const q=m.objs[i];if(q[7]!=o.ui)continue;let x=0,z=0,n=0;for(let t=q[4];t<q[4]+q[5];t++){const v=m.idx[t]*3;if(m.pos[v+1]*sc<o.b[4]+.08){x+=m.pos[v]*sc;z+=m.pos[v+2]*sc;n++}}if(n)r.push([x/n-o.u[2],z/n-o.u[4]])}return o.posts=r}
+function onRoad(road,X,Z){const x=Math.round(X),z=Math.round(Z),u=X-x,v=Z-z;if(!road.has(ck(x,z)))return false;const R=(a,b)=>road.has(ck(x+a,z+b)),e=R(1,0),w=R(-1,0),n=R(0,1),s=R(0,-1),k=lampCell(road,x,z);
+ if(k=='x')return Math.abs(u)<LH;if(k=='z')return Math.abs(v)<LH;if(k)return Math.abs(Math.hypot(u-(e?.5:-.5),v-(n?.5:-.5))-.5)<LH;
+ return (Math.abs(u)<LH&&Math.abs(v)<LH)||(Math.abs(v)<LH&&((e&&u>0)||(w&&u<0)))||(Math.abs(u)<LH&&((n&&v>0)||(s&&v<0)))}
+// does the pair o, with its own point moved by (dx,dz) and turned a degrees, keep both posts off the road surface?
+function lampClear(l,road,o,dx,dz,a){const t=a*Math.PI/180,c=Math.cos(t),sn=Math.sin(t);return lampPosts(l,o).every(q=>!onRoad(road,o.u[2]+dx+q[0]*c+q[1]*sn,o.u[4]+dz-q[0]*sn+q[1]*c))}
+// every pair keeps a place along the road (asked by the user: none is taken away). When the road still fits every pair, nothing
+// moves. Otherwise all pairs are set out anew, spread as evenly over the road as possible (asked by the user): the places are the
+// straight pieces of road, every 25 cm along them; each next pair takes the place farthest from the pairs already standing, and a
+// few rounds of shifting even it out further. A corner is only used when no straight place is left (asked by the user). A pair
+// that does not lie the right way for its place is turned (LTURN, degrees)
+const LTURN={x:{x:0,z:90,n:45,p:315},z:{z:0,x:90,p:45,n:315},p:{p:0,n:90,x:45,z:315},n:{n:0,p:90,z:45,x:315}};
+function applyLamps(l,road,rnd,sm,sd){const S=gscen(l),G=ginfo(l),L=S.mov.filter(o=>LAMPS.test(o.u[1]));if(!L.length)return [L,0,0];
+ const no=new Set();for(const it of LEVELS[l].items)if(it.kind!='road'&&it.kind!='node'&&it.kind!='zone'&&it.kind!='platform'&&it.kind!='crate'){const q=pos(l,it);no.add(ck(Math.round(q[0]),Math.round(q[2])))}for(const g of gmods[l]||[])no.add(ck(Math.round(g.x),Math.round(g.z)));
+ const free=(x,z)=>{const k=ck(x,z);return !no.has(k)&&!G.fixed.has(k)&&!G.pcells.has(k)},kind=(x,z)=>free(x,z)?lampCell(road,x,z):null;let fits=0;
+ // a pair fits as it stands when both lamps are off the road surface and the pair is at a piece of road: across it, or along its
+ // edge as in level 1
+ const near=(x,z)=>{for(let a=Math.floor(x-.3);a<=Math.ceil(x+.3);a++)for(let b=Math.floor(z-.3);b<=Math.ceil(z+.3);b++)if(road.has(ck(a,b))&&Math.abs(x-a)<.8&&Math.abs(z-b)<.8)return true;return false};
+ for(const o of L){delete sm[o.u[0]];delete sd[o.u[0]];o.lk=lampKind(l,o);if(near(o.cx,o.cz)&&lampClear(l,road,o,0,0,0))fits++}
+ if(fits==L.length)return [L,0,0];
+ const str=[],cor=[];for(const key of road){const [x,z]=un(key),k=kind(x,z);if(!k)continue;if(k=='x'){str.push([x,z,k],[x,z-.25,k],[x,z+.25,k]);if(kind(x,z+1)=='x')str.push([x,z+.5,k])}else if(k=='z'){str.push([x,z,k],[x-.25,z,k],[x+.25,z,k]);if(kind(x+1,z)=='z')str.push([x+.5,z,k])}
+  else cor.push([x+(road.has(ck(x+1,z))?.1:-.1),z+(road.has(ck(x,z+1))?.1:-.1),k])}   // a corner pair lies 10 cm towards the inner corner, as the game's own do
+ for(const a of [str,cor])for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ // a turn goes around the unit's own point, so the middle of the pair shifts; the move makes up for it
+ const put=(o,q)=>{const a=LTURN[o.lk][q[2]],t=a*Math.PI/180,c=Math.cos(t),sn=Math.sin(t),P=lampPosts(l,o),n=P.length,mx=n?P.reduce((v,p)=>v+p[0],0)/n:o.cx-o.u[2],mz=n?P.reduce((v,p)=>v+p[1],0)/n:o.cz-o.u[4],p=[r3(q[0]-(o.u[2]+mx*c+mz*sn)),r3(q[1]-(o.u[4]-mx*sn+mz*c)),a];return lampClear(l,road,o,p[0],p[1],p[2])?p:null};
+ const set=[],gap=(q,skip)=>{let d=99;for(const e of set){if(e===skip)continue;const v=Math.hypot(q[0]-e.q[0],q[1]-e.q[1]);if(v<d)d=v}return d},left=L.slice();
+ // which pair goes to place q: one that lies the right way already if there is one, and that stands clear of the road there
+ const take=q=>{const c=left.filter(o=>o.lk==q[2]).concat(left.filter(o=>o.lk!=q[2]));for(const o of c){const p=put(o,q);if(p)return {o,q,p}}return null};
+ for(const pool of [str,cor])while(left.length){let best=null,bs=.2;for(const q of pool){if(q.used)continue;const d=gap(q);if(d<=bs)continue;const e=take(q);if(e){best=e;bs=d}}if(!best)break;best.q.used=1;set.push(best);left.splice(left.indexOf(best.o),1)}
+ for(const pool of [str,cor])for(const o of left.slice()){for(const q of pool){const p=put(o,q);if(p){set.push({o,q,p});left.splice(left.indexOf(o),1);break}}}   // more pairs than places: the rest share a place
+ for(let round=0;round<4;round++){let ch=0;for(const e of set){if(e.q[2]=='p'||e.q[2]=='n')continue;let bs=gap(e.q,e)+.05,bq=null,bp=null;for(const q of str){if(q.used)continue;const d=gap(q,e);if(d<=bs)continue;const p=put(e.o,q);if(p){bs=d;bq=q;bp=p}}if(bq){e.q.used=0;bq.used=1;e.q=bq;e.p=bp;ch++}}if(!ch)break}
+ let moved=0;for(const e of set){const o=e.o,p=e.p;if(Math.abs(p[0])<.01&&Math.abs(p[1])<.01&&!p[2])continue;sm[o.u[0]]=Object.assign({d:[p[0],gdy(l,o.b,p[0],p[1]),p[1]],n:o.u[1],f:[o.u[2],o.u[3],o.u[4]]},p[2]?{a:p[2]}:{});moved++}
+ return [L,moved,0]}   // a pair still in `left` found no place where both lamps stand beside the road: it stays where it is
+function applyScenery(l,occ,shuffle,rnd,road){const S=gscen(l),G=ginfo(l),[x0,x1,z0,z1]=G.b,sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{},tiny=new Map(),big=new Map(),go=[],F=S.F,full=(o,dx,dz)=>{const r=new Set(cellsOf(o.b,dx,dz)),n=new Map(),di=Math.round(dx*10),dj=Math.round(dz*10);for(const k of o.fp){const c=ck(Math.round(F.X+(k%F.W+di+.5)*.1),Math.round(F.Z+(Math.floor(k/F.W)+dj+.5)*.1)),v=(n.get(c)||0)+1;n.set(c,v);if(v==4)r.add(c)}return [...r]},rec=o=>({n:o.u[1],f:[o.u[2],o.u[3],o.u[4]]});let moved=0,gone=0;
+ const LP=road?applyLamps(l,road,rnd,sm,sd):[[],0,0],isLamp=new Set(LP[0]);applyScenery.lamps=[LP[1],LP[2]];
+ for(const o of S.mov){if(isLamp.has(o))continue;delete sm[o.u[0]];delete sd[o.u[0]];const cs=full(o,0,0);if(cs.some(k=>occ.has(k))||(shuffle&&o.cx>=x0-.5&&o.cx<=x1+.5&&o.cz>=z0-.5&&o.cz<=z1+.5))go.push(o);else cs.forEach(k=>big.set(k,(big.get(k)||0)+1))}
+ // an object that carries a sign, smoke or a light is never taken away (asked by the user): such objects are placed first, and when
+ // the random tries find nothing, scan() goes through every cell of the map: first with all rules, then allowing it next to other
+ // things, then on any ground; only the road, build zones, crates, the base and spawn points stay forbidden. avoid: cells that no
+ // part of the object may touch (the road, when an object is moved off it afterwards)
+ const signed=o=>o.decor.length>0||o.riders.length>0,wide=(o,dx,dz)=>{const r=[];for(let x=Math.round(o.b[0]+dx);x<=Math.round(o.b[1]+dx);x++)for(let z=Math.round(o.b[2]+dz);z<=Math.round(o.b[3]+dz);z++)r.push(ck(x,z));return r};
+ const scan=(o,avoid)=>{const w=o.b[1]-o.b[0],d=o.b[3]-o.b[2],hx=w>1.2&&Math.round(w)%2==0?.5:0,hz=d>1.2&&Math.round(d)%2==0?.5:0,cand=[];for(let x=x0-4;x<=x1+4;x++)for(let z=z0-4;z<=z1+4;z++)cand.push([x,z]);
+  for(let i=cand.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]]}
+  for(const pass of [0,1,2])for(const q of cand){const dx=q[0]+hx-o.cx,dz=q[1]+hz-o.cz,cs=full(o,dx,dz);if(cs.some(k=>occ.has(k)||G.pcells.has(k)||G.fixed.has(k)))continue;if(avoid&&wide(o,dx,dz).some(k=>avoid.has(k)))continue;
+   if(pass<2&&cs.some(k=>S.block.has(k)||S.rock.has(k)||(big.get(k)||0)>=(pass?2:1)))continue;const g1=gmed(F,o.b,dx,dz),nx=o.cx+dx,nz=o.cz+dz,inMap=nx>x0-1&&nx<x1+1&&nz>z0-1&&nz<z1+1;if(pass<2&&g1<-.3)continue;if(pass<1&&g1>.6&&inMap)continue;
+   cs.forEach(k=>big.set(k,(big.get(k)||0)+1));delete sd[o.u[0]];sm[o.u[0]]=Object.assign({d:[r3(dx),g1>.6?0:gdy(l,o.b,dx,dz),r3(dz)]},rec(o));return true}
+  return false};applyScenery.scan=scan;
+ go.sort((a,b)=>signed(b)-signed(a)||(b.b[1]-b.b[0])*(b.b[3]-b.b[2])-(a.b[1]-a.b[0])*(a.b[3]-a.b[2]));
  for(const o of go){let ok=false;const w=o.b[1]-o.b[0],d=o.b[3]-o.b[2],half=v=>v>1.2&&Math.round(v)%2==0?.5:v<.7?(rnd()-.5)*.5:0;
   const small=w<.9&&d<.9;for(let t=0;t<480&&!ok;t++){const e=t<160?1:4,lim=t<320?1:2,dx=x0-e+Math.floor(rnd()*(x1-x0+1+2*e))+half(w)-o.cx,dz=z0-e+Math.floor(rnd()*(z1-z0+1+2*e))+half(d)-o.cz,cs=full(o,dx,dz);
    if(cs.some(k=>occ.has(k)||(small?(tiny.get(k)||0)>=3||(big.get(k)||0)>=lim:(big.get(k)||0)>=lim||(lim<2&&tiny.has(k)))||S.block.has(k)||S.rock.has(k)||G.pcells.has(k)||G.fixed.has(k)))continue;let dy=gdy(l,o.b,dx,dz);const g1=gmed(F,o.b,dx,dz),nx=o.cx+dx,nz=o.cz+dz,inMap=nx>x0-1&&nx<x1+1&&nz>z0-1&&nz<z1+1;if(g1<-.3||(g1>.6&&inMap))continue;if(g1>.6)dy=0;
     cs.forEach(k=>(small?tiny:big).set(k,((small?tiny:big).get(k)||0)+1));sm[o.u[0]]=Object.assign({d:[r3(dx),dy,r3(dz)]},rec(o));ok=true;moved++}
-  if(!ok){const cs=full(o,0,0);if(cs.some(k=>occ.has(k))){sd[o.u[0]]=rec(o);gone++}else cs.forEach(k=>big.set(k,(big.get(k)||0)+1))}}
+  if(!ok&&signed(o)&&full(o,0,0).some(k=>occ.has(k))&&scan(o,road)){ok=true;moved++}
+  if(!ok){const cs=full(o,0,0);if(cs.some(k=>occ.has(k))&&!signed(o)){sd[o.u[0]]=rec(o);gone++}else cs.forEach(k=>big.set(k,(big.get(k)||0)+1))}}
  return [moved,gone]}
 // after a level is made: road cells where something higher than 25 cm still stands (fixed things and scenery at its new place)
 function roadCheck(l,cells){const S=gscen(l),F=S.F,sm=smods[l]||{},sd=sdel[l]||{},g=new Uint8Array(F.W*F.D);for(let i=0;i<g.length;i++)g[i]=F.st[i]|F.tr[i];
- for(const o of S.mov){if(sd[o.u[0]])continue;const c=sm[o.u[0]],di=c?Math.round(c.d[0]*10):0,dj=c?Math.round(c.d[2]*10):0;for(const k of o.fp){const i=k%F.W+di,j=Math.floor(k/F.W)+dj;if(i>=0&&j>=0&&i<F.W&&j<F.D)g[j*F.W+i]=1}}
+ for(const o of S.mov){if(sd[o.u[0]]||LAMPS.test(o.u[1]))continue;const c=sm[o.u[0]],di=c?Math.round(c.d[0]*10):0,dj=c?Math.round(c.d[2]*10):0;for(const k of o.fp){const i=k%F.W+di,j=Math.floor(k/F.W)+dj;if(i>=0&&j>=0&&i<F.W&&j<F.D)g[j*F.W+i]=1}}
  const G=ginfo(l),bad=[];for(const k of cells){const [x,z]=un(k);if(F.inCell(g,x,z)>=5&&!(G.tiles.has(k)&&F.inCell(F.st,x,z)+F.inCell(F.tr,x,z)>=5))bad.push([x,z])}return bad}
 // the hero and air areas follow the new level: the closed cells around a moved or removed object open (unless something else
 // still stands there) and the same pattern closes at its new place; the new road is opened in both, new build zones in the hero area
@@ -867,11 +925,11 @@ function makeLevel(l,des,rnd){const G=ginfo(l),S=gscen(l),out=[];undo.push([{l,a
   if(n)out.push(n+' blast stone'+(n>1?'s':'')+' moved with '+(n>1?'their build zones':'its build zone'))}
  for(const z of G.zones){const p=pos(l,z);occ.add(ck(Math.round(p[0]),Math.round(p[2])))}
  if(des.crates){const n=applyCrates(l,occ,rnd);out.push(n+' hidden crates')}for(const it of LEVELS[l].items)if(it.kind=='crate'){const p=pos(l,it);occ.add(ck(Math.round(p[0]),Math.round(p[2])))}
- if(des.scenery&&S){const [a,b]=applyScenery(l,occ,des.scenery=='shuffle',rnd);if(a||b)out.push(a+' scenery objects moved'+(b?' and '+b+' removed (no room)':''))}
+ if(des.scenery&&S){const [a,b]=applyScenery(l,occ,des.scenery=='shuffle',rnd,road),[la]=applyScenery.lamps;if(a||b)out.push(a+' scenery objects moved'+(b?' and '+b+' removed (no room)':''));if(la)out.push(la+' street light'+(la>1?'s':'')+' moved along the road')}
  if(S&&(des.roads||des.zones||des.scenery)){const rc=new Set();[...(des.roads||[]),...((des.roads||[]).loops||[])].forEach(p=>p.forEach(c=>rc.add(ck(...c))));const zc=new Set();if(des.zones)for(const z of G.zones){const p=pos(l,z);zc.add(ck(Math.round(p[0]),Math.round(p[2])))}
-  let bad=roadCheck(l,rc),off=0;if(bad.length){const F=S.F,sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{},B=new Set(bad.map(c=>ck(...c)));for(const o of S.mov){if(sd[o.u[0]]||!o.fp.length)continue;const c=sm[o.u[0]],dx=c?Math.round(c.d[0]*10)/10:0,dz=c?Math.round(c.d[2]*10)/10:0;
-    if(Array.prototype.some.call(o.fp,k=>B.has(ck(Math.round(F.X+(k%F.W+.5)*.1+dx),Math.round(F.Z+(Math.floor(k/F.W)+.5)*.1+dz))))){delete sm[o.u[0]];sd[o.u[0]]={n:o.u[1],f:[o.u[2],o.u[3],o.u[4]]};off++}}bad=roadCheck(l,rc)}
-  if(off)out.push(off+' more removed from the road');
+  let bad=roadCheck(l,rc),off=0,resc=0;if(bad.length){const F=S.F,sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{},B=new Set(bad.map(c=>ck(...c)));for(const o of S.mov){if(sd[o.u[0]]||!o.fp.length||LAMPS.test(o.u[1]))continue;const c=sm[o.u[0]],dx=c?Math.round(c.d[0]*10)/10:0,dz=c?Math.round(c.d[2]*10)/10:0;
+    if(Array.prototype.some.call(o.fp,k=>B.has(ck(Math.round(F.X+(k%F.W+.5)*.1+dx),Math.round(F.Z+(Math.floor(k/F.W)+.5)*.1+dz))))){if(o.decor.length||o.riders.length){if(applyScenery.scan&&des.scenery&&applyScenery.scan(o,road))resc++;continue}delete sm[o.u[0]];sd[o.u[0]]={n:o.u[1],f:[o.u[2],o.u[3],o.u[4]]};off++}}bad=roadCheck(l,rc)}
+  if(off)out.push(off+' more removed from the road');if(resc)out.push(resc+' object'+(resc>1?'s':'')+' with a sign moved off the road');
   // a small low stone that still sticks out in a new road cell (it lay across the edge of the cell, or it is one that never moves) is taken away
   if(des.roads){const sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{};let n=0;for(const p of S.peb){if(sm[p.u[0]]||sd[p.u[0]])continue;if([...p.cells].some(k=>rc.has(k)&&!G.tiles.has(k))){sd[p.u[0]]={n:p.u[1],f:[p.u[2],p.u[3],p.u[4]]};n++}}if(n)out.push(n+' small stone'+(n>1?'s':'')+' taken away from under the road')}
   {const sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{};for(const o of S.mov)for(const u of o.riders){const r={n:u[1],f:[u[2],u[3],u[4]]};delete sm[u[0]];delete sd[u[0]];if(sd[o.u[0]])sd[u[0]]=r;else if(sm[o.u[0]])sm[u[0]]=Object.assign({d:sm[o.u[0]].d.slice()},r)}

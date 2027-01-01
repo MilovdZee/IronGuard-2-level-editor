@@ -745,3 +745,34 @@ Two different things are called stones:
   about 3 minutes in the trial.
 - For Claude: never run a trial build in the user's folder while the user may be building; use `--name` with
   a name of its own.
+
+## Street lights and objects with a sign in random levels (2027-01-01)
+
+Asked by the user, in this order: "When I randomize a level the street lights are gone"; all street lights stay
+on the map next to roads; never remove an object with a sign above it, it always gets a place; never put the
+lights on the road itself; prefer straight parts of the road and use corners only when no other place is left;
+spread them as evenly over the road as possible.
+
+- What was wrong: a street light is a unit named `Lamps` (two lamps, 2 objects; levels 1, 2, 6, 7, 8, 9, 14, 16,
+  24). It stands on a road cell, so the scenery step saw it as "in the way", scattered it over the map like
+  loose scenery, and the step that clears the new road removed it.
+- Now (`applyLamps`, `lampKind`, `lampCell`, `lampPosts`, `onRoad`, `lampClear` in `editor.html`):
+  - When every pair still fits the road (road not changed), nothing moves.
+  - Otherwise all pairs are set out anew on straight pieces of road, at places every 25 cm along them; each next
+    pair takes the place farthest from the pairs already standing, then up to 4 rounds of shifting. Corners
+    (10 cm towards the inner corner, as the game's own corner pairs) only when no straight place is left.
+  - A pair is turned when it lies the wrong way (90 degrees, or 45 for a corner pair), around its own point.
+  - A place only counts when both posts are off the road surface (`onRoad`, half width 34 cm; the game's own
+    pairs stand 39 to 41 cm from the middle line). No pair is ever removed; more pairs than places share places.
+  - The steps that clear the road (`roadCheck` and the removal after it) skip street lights.
+- In the game's own levels most pairs stand across the road; in level 1 they stand along its edge. Both count as
+  fitting.
+- Objects that carry a sign, smoke or a light (`decor`) or have something standing on them (`riders`) are never
+  removed: they are placed first, and when the random tries fail `scan()` goes through every cell of the map
+  with rules that loosen in three passes. If one ends up on the new road it is moved off instead of removed.
+  "Sign" is taken wide here (Claude's reading): anything with such an item on it.
+- Tested on level 1 only (the user asked for one level): numbers 11, 22 and 4242 with a short, very long and
+  normal road: 13 of 13 lights kept, none with a post on the road, all on straight pieces; 5 of 5 objects with
+  a sign kept and none on the road; with Road unticked no light moves. A trial build (`--dry`) with moved lights
+  and one turned 90 degrees passes. Not tested: other levels, corner places, and all of it on the headset.
+- The trial build of the 30-level set was stopped before it finished; 22 levels had built without errors.

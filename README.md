@@ -42,13 +42,16 @@ What a random level keeps to:
   would never use
 - at least half of the build zones lie along the road, and none right next to a spawn point
 - every stone the player has to blast lies under a build zone next to the road
+- street lights stay with the road: beside it, on straight pieces first, spread evenly, and never on the road itself
+- an object that carries a sign is never taken away; it always gets a place
 - waves get heavier, with the first one the lightest; enemies that never walk to the base never come alone
 
 What it cannot do: add a 31st level (the game's level list is fixed). Not built: making a level larger, and
 changing turrets, upgrades and the enemies themselves.
 
-All of this has been tried in the game on the headset and works: moved and added objects, roads, gates, floor,
-light, waves, and random levels made with the rules above. `NOTES.md` keeps the list of what is proven.
+Nearly all of this has been tried in the game on the headset and works: moved and added objects, roads, gates,
+floor, light, waves and random levels. Not tried in the game yet: the rules for street lights and for objects with
+a sign, and a whole set of 30 levels. `NOTES.md` keeps the list of what is proven.
 
 ## No game data in this project
 
