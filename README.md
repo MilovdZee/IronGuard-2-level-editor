@@ -67,8 +67,8 @@ A random level is meant to be about as hard as the level it replaces, whatever r
 - **You choose the overall level.** *Waves* on the Create tab makes everything easier, as hard as now, harder or
   much harder.
 
-The difficulty number is a calculation, not a promise: it has been checked on made waves, not yet by playing
-them on the headset. Boss groups are kept as the game has them.
+The difficulty number is a calculation, not a promise, but levels made this way have been played on the headset.
+Boss groups are kept as the game has them.
 
 What it cannot do: add a 31st level (the game's level list is fixed). Not built: making a level larger, and
 changing turrets, upgrades and the enemies themselves.

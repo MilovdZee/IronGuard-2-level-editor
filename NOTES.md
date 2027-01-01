@@ -1024,6 +1024,8 @@ while others come in.
 
 - Told by the user: a full set of 30 random levels, the street light rules and the rule for objects with a sign
   have all been tested in the game and work. The README sentence about what is not tried yet is updated.
-- Still not tried in the game (as far as told): the wave difficulty number and the road-length rule for waves,
-  the Base entrances input, crystals as fixed stones, no platform under a blast stone, corruptor timing.
+- Told by the user later the same day: the other rules of that day are tested on the headset too: the wave
+  difficulty number and the road-length rule for waves, the Base entrances input, crystals as fixed stones, no
+  platform under a blast stone, and the corruptor timing. Older "not tested in the game" lines for these in the
+  sections above are out of date.
 
