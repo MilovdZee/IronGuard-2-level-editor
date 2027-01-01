@@ -43,7 +43,7 @@ ul{list-style:none;margin:0;padding:0}li.c{display:flex;gap:6px;align-items:base
 </style></head><body>
 <header>
  <h1>IronGuard 2 level editor</h1>
- <label>Level <select id="level"></select></label>
+ <label>Level <select id="level"></select></label><span><button id="lprev" title="Previous level">&#x25C0;</button> <button id="lnext" title="Next level">&#x25B6;</button></span>
  <label>Snap <select id="snap"><option value="auto">Automatic</option><option value="1">1 m</option><option value="0.5">0.5 m</option><option value="0.1">0.1 m</option><option value="0">Off</option></select></label>
  <button id="undo">Undo</button><button id="fit">Fit map</button>
  <span><button id="rotl" title="Rotate left (Q)">&#x27F2;</button> <button id="rotr" title="Rotate right (E)">&#x27F3;</button> <button id="tilt" title="Switch between the tilted 3D view and the flat map"></button></span>
@@ -427,7 +427,9 @@ document.addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.t
  if(!d||sel==null)return;const it=item(lv,sel);if(!it||!KIND[it.kind][1])return;e.preventDefault();
  const s=step(it)||.05,p=pos(lv,it).slice();p[0]+=d[0]*s;p[2]+=d[1]*s;if(it.kind=='crate')p[1]=GROUND;setPos(lv,it.id,p)});
 $('undo').onclick=()=>{const us=undo.pop();if(!us)return;const l=us[0].l;if(l!=lv){lv=l;$('level').value=lv;group.clear();sel=null;fit()}if(us[0].all){restoreAll(l,us[0].all);return}if(us[0].w!==undefined){const [a,b]=JSON.parse(us[0].w);if(a)wmods[l]=a;else delete wmods[l];if(b===null)delete mmods[l];else mmods[l]=b;persist();render();return}if(us[0].g!==undefined){const v=JSON.parse(us[0].g);if(v)gmods[l]=v;else delete gmods[l];persist();render();return}if(us[0].snap){restoreS(l,us[0].snap);scen=null;persist();render();return}if(us[0].s){setScen(l,us[0].s,us[0].prev||[0,0,0],true);return}if(us[0].li){const L=lights[l];if(L&&L.ready){for(const [i,p] of us[0].li.slice().reverse()){L.P[i]=p;lightCol(L,i)}L.dirty=true;lightRuns(l)}persist();render();return}if(us[0].fl){const F=floors[l];if(F&&F.ready){for(const [i,p] of us[0].fl.slice().reverse()){F.P[i]=p;floorCol(F,i)}F.dirty=true;floorRuns(l)}persist();render();return}if(us[0].a){const ov=(amods[l]=amods[l]||{})[us[0].a]=amods[l][us[0].a]||{};for(const [i,p] of us[0].cells.slice().reverse()){if(p===undefined)delete ov[i];else ov[i]=p}areaTidy(l);persist();render();return}setMany(l,us.map(u=>[u.id,u.prev||orig(item(l,u.id))]),true)};
-$('fit').onclick=fit;$('rotl').onclick=()=>setCam(ang-15,flat);$('rotr').onclick=()=>setCam(ang+15,flat);$('tilt').onclick=()=>setCam(ang,!flat);window.addEventListener('resize',drawGL);
+$('fit').onclick=fit;
+// previous and next level (asked by the user): the same as choosing it in the list; the ends do not wrap around
+for(const [id,d] of [['lprev',-1],['lnext',1]])$(id).onclick=()=>{const s=$('level'),i=s.selectedIndex+d;if(i<0||i>=s.options.length)return;s.selectedIndex=i;s.dispatchEvent(new Event('change'))};$('rotl').onclick=()=>setCam(ang-15,flat);$('rotr').onclick=()=>setCam(ang+15,flat);$('tilt').onclick=()=>setCam(ang,!flat);window.addEventListener('resize',drawGL);
 // the right column's left edge can be dragged; the width is remembered
 {const g=$('grip'),as=document.querySelector('aside'),place=()=>{const r=as.getBoundingClientRect();g.style.left=r.left+'px';g.style.top=r.top+'px';g.style.height=r.height+'px'},setW=w=>{w=Math.max(300,Math.min(window.innerWidth-320,w));document.body.style.setProperty('--side',w+'px');place();drawGL();return w};
  let w0=520;try{w0=+localStorage.getItem(KEY+'.side')||520}catch(e){}w0=setW(w0);window.addEventListener('resize',()=>setW(w0));
@@ -707,29 +709,37 @@ function gatePlan(l,M,n,rnd){const G=ginfo(l),starts=G.stubs.map(s=>ck(...s.c)),
  return out}
 // a random road: from the first free cell at every spawn point to an entrance of the base platform, or onto an earlier road
 function genRoad(l,rnd,len){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,entK=new Map(G.entries.map(e=>[ck(...e.c),e])),stubK=new Set(G.stubs.map(s=>ck(...s.c))),hard=new Set([...G.pcells,...G.fixed]),NB=new Set(G.entries.map(e=>e.b));
+ // a level without a T piece (19 and 24 have a crossing only) would get a crossing with an arm that leads nowhere at every junction.
+ // Roads never end dead (asked by the user), so in such a level (xmode) roads only meet in a full crossing: a road may run into
+ // the side of another road when the next road runs into the same cell from the opposite side. No side roads there
+ const hasT=G.hasT&&![7,11,13,14].some(m=>G.need[m]&&G.need[m].alt),xmode=!hasT&&!!G.need[15],wantX=[...G.tiles.values()].some(t=>t.mask==15&&!G.fixed.has(t.k));
  const okCell=(c,k)=>c[0]>=x0&&c[0]<=x1&&c[1]>=z0&&c[1]<=z1&&!hard.has(k)&&(stubK.has(k)||entK.has(k)||!(S&&S.block.has(k)));
- genRoad.why='';genRoad.short=false;let best=null,bestF=0,bestOk=false,tries=0;const nG=G.hasT?gateUnits(l).length:0,T0=Date.now();for(let att=0;att<(nG?1500:300);att++){if(best&&att>300&&Date.now()-T0>4000)break;const used=new Map(),paths=[],reached=new Set(),K=att<200||len>2?[.6,2.5,5,5,6][len]||2.5:.3,W=new Map();let fail=false;
-  const joinable=(k,j)=>{const u=used.get(k);return G.hasT&&u.axis>=0&&(j&1)!=u.axis};
-  for(let si=0;si<G.stubs.length&&!fail;si++){const st=G.stubs[si],own=new Set(),resv=new Set(),path=[st.c];G.stubs.forEach((o,j)=>{if(j>si)resv.add(ck(...o.c))});
+ genRoad.why='';genRoad.short=false;let best=null,bestF=0,bestOk=false,tries=0;const nG=hasT?gateUnits(l).length:0,T0=Date.now();for(let att=0;att<(nG?1500:300);att++){if(best&&att>300&&Date.now()-T0>4000)break;let pend=null,nx=0;const used=new Map(),paths=[],reached=new Set(),K=att<200||len>2?[.6,2.5,5,5,6][len]||2.5:.3,W=new Map();let fail=false;
+  const joinable=(k,j)=>{const u=used.get(k);if(!(u.axis>=0&&(j&1)!=u.axis))return false;if(hasT)return true;if(!xmode||entK.has(k)||stubK.has(k))return false;const c=un(k),o=[c[0]+GD[j][0],c[1]+GD[j][1]],ok=ck(...o);return okCell(o,ok)&&!used.has(ok)&&!entK.has(ok)};
+  // in xmode the roads are laid in a chance order: the road the others run into has to lie between them
+  const order=G.stubs.map((_,i)=>i);if(xmode)for(let i=order.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+  for(let oi=0;oi<order.length&&!fail;oi++){const si=order[oi],st=G.stubs[si],own=new Set(),resv=new Set(),path=[st.c];order.forEach((j,q)=>{if(q>oi)resv.add(ck(...G.stubs[j].c))});
    // a cell costs more when it lies against another road, the base platform or a spawn piece
    const w=(c,k)=>{if(!W.has(k))W.set(k,1+rnd()*K);let n=0;for(const d of GD){const q=ck(c[0]+d[0],c[1]+d[1]);if(used.has(q)||own.has(q)||hard.has(q))n++}return W.get(k)+3*n};
    const can=(c,k)=>okCell(c,k)&&!resv.has(k)&&!used.has(k)&&!own.has(k);
    const route=(from,goal,fin)=>{const fk=ck(...from),D=new Map([[fk,{c:from,k:fk,d:0,p:null}]]),done=new Set();
     for(;;){let b=null;for(const v of D.values())if(!done.has(v.k)&&(!b||v.d<b.d))b=v;if(!b)return null;done.add(b.k);if(b.goal){const r=[];for(let v=b;v;v=v.p)r.push(v.c);return r.reverse()}
      for(let j=0;j<4;j++){const c=[b.c[0]+GD[j][0],b.c[1]+GD[j][1]],k=ck(...c);if(done.has(k))continue;let g=false;
-      if(used.has(k)){if(!(fin&&fin.join&&joinable(k,j)))continue;g=true}else{if(!can(c,k))continue;if(entK.has(k)){if(!(fin&&fin.entry)||(fin.only&&!fin.only.has(entK.get(k).b)))continue;g=true}else if(goal&&k==goal)g=true}
+      if(used.has(k)){if(!(fin&&fin.join&&(fin.at?k==fin.at.k&&j==fin.at.j:joinable(k,j))))continue;g=true}else{if(!can(c,k))continue;if(entK.has(k)){if(!(fin&&fin.entry)||(fin.only&&!fin.only.has(entK.get(k).b)))continue;g=true}else if(goal&&k==goal)g=true}
       const d=b.d+w(c,k),o=D.get(k);if(!o||d<o.d)D.set(k,{c,k,d,p:b,goal:g})}}};
    const sk=ck(...st.c);if(used.has(sk)){fail=true;break}own.add(sk);
-   if(!entK.has(sk)){const nw=len>2?Math.max(0,[6,9][len-3]-Math.floor(att/30)-(si?1:0)):Math.max(0,(att<200?[0,2,4][len]:0)-(att<100?0:1)-(si?1:0));
+   if(!entK.has(sk)){const nw=len>2?Math.max(0,[6,9][len-3]-Math.floor(att/30)-(oi?1:0)):Math.max(0,(att<200?[0,2,4][len]:0)-(att<100?0:1)-(oi?1:0));
     for(let q=0;q<nw;q++)for(let t=0;t<12;t++){const c=[x0+Math.floor(rnd()*(x1-x0+1)),z0+Math.floor(rnd()*(z1-z0+1))],k=ck(...c),tl=path[path.length-1];if(entK.has(k)||Math.abs(c[0]-tl[0])+Math.abs(c[1]-tl[1])<3||!can(c,k))continue;
      const seg=route(tl,k,null);if(seg){for(const s of seg.slice(1)){path.push(s);own.add(ck(...s))}break}}
     // every base must get a road (asked by the user): when as many bases are still without one as there are roads left to lay, this
     // road has to end at one of those bases
-    const open=[...NB].filter(b=>!reached.has(b)),must=open.length>0&&G.stubs.length-si<=open.length,only=must?new Set(open):null;
-    const tl=path[path.length-1],join=si>0&&G.hasT&&rnd()<.5,seg=must?route(tl,null,{join:false,entry:true,only}):route(tl,null,{join,entry:!join})||route(tl,null,{join:!join&&G.hasT&&si>0,entry:join});if(!seg){fail=true;break}for(const s of seg.slice(1))path.push(s)}
+    const open=[...NB].filter(b=>!reached.has(b)),must=open.length>0&&G.stubs.length-oi<=open.length,only=must?new Set(open):null;
+    const tl=path[path.length-1],mayJ=oi>0&&(hasT||(xmode&&G.stubs.length-oi-2>=open.length)),join=mayJ&&(rnd()<.5||(xmode&&!nx)),seg=pend?route(tl,null,{join:true,entry:false,at:pend}):must?route(tl,null,{join:false,entry:true,only}):route(tl,null,{join,entry:!join})||route(tl,null,{join:!join&&mayJ,entry:join});if(!seg){fail=true;break}
+    if(xmode&&seg.length>1){const e=seg[seg.length-1],a=seg[seg.length-2],ek=ck(...e);if(pend)nx++;pend=pend?null:used.has(ek)?{k:ek,j:(GD.findIndex(d=>d[0]==e[0]-a[0]&&d[1]==e[1]-a[1])+2)&3}:null}
+    for(const s of seg.slice(1))path.push(s)}
    path.forEach((c,i)=>{const k=ck(...c);if(used.has(k)){used.get(k).axis=-1;return}const e=entK.get(k),a=i?path[i-1]:[c[0]+GD[st.from][0],c[1]+GD[st.from][1]],b=i<path.length-1?path[i+1]:e?[c[0]+GD[e.dir][0],c[1]+GD[e.dir][1]]:null;
-    used.set(k,{p:si,axis:!b?-1:a[1]==b[1]&&a[0]!=b[0]?0:a[0]==b[0]&&a[1]!=b[1]?1:-1})});paths.push(path);{const e=entK.get(ck(...path[path.length-1]));if(e)reached.add(e.b)}}
-  if(!fail&&G.stubs.length>=NB.size&&reached.size<NB.size)fail=true;
+    used.set(k,{p:si,axis:!b?-1:a[1]==b[1]&&a[0]!=b[0]?0:a[0]==b[0]&&a[1]!=b[1]?1:-1})});paths[si]=path;{const e=entK.get(ck(...path[path.length-1]));if(e)reached.add(e.b)}}
+  if(!fail&&((G.stubs.length>=NB.size&&reached.size<NB.size)||pend||(xmode&&!nx&&G.stubs.length>=3)))fail=true;   // a level that has a crossing keeps one (asked by the user)
   if(!fail){const R=roadMasks(l,paths);if(!R.errs.length){const P=roadPlan(l,R.M),f=P.n/P.max,long=len>2,lo=(long||att<150?[0,.55,.8,1.2,1.6][len]:0)*(nG?.7:1),hi=[.6,.85,1,1.6,2.2][len]*(nG?.85:1);if(!P.fits)genRoad.why='room';
    const ok=P.fits&&((f>=lo&&f<=hi)||(!long&&att>=250));if(ok||(P.fits&&long&&f<=hi)){
     if(nG){const loops=paths.loops=[];
@@ -747,7 +757,19 @@ function genRoad(l,rnd,len){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,entK=n
      // a side road that is never on the shortest way, whatever gates are closed, is of no use: it is taken out and the gates are planned again
      for(;;){const R=roadMasks(l,paths);if(!R.errs.length&&roadPlan(l,R.M).fits){paths.gates=gatePlan(l,R.M,nG,rnd);const use=roadUse(l,R.M,paths.gates),dead=loops.findIndex(lp=>!lp.slice(1,-1).some(c=>use.has(ck(...c))));
        if(dead>=0){loops.splice(dead,1);continue}paths.dead=[...R.M.keys()].filter(k=>!use.has(k)).length;break}if(!loops.length){paths.gates=[];paths.dead=0;break}loops.pop()}}
-    const ng=nG?paths.gates.filter(g=>g.useful).length:0;const nd=nG?paths.dead||0:0;if(ok&&ng==nG&&!nd)return paths;const sc=ng*100+(nG?paths.gates.length*10:0)+(ok?5:0)+f-nd*3;if(sc>bestF){bestF=sc;best=paths;bestOk=ok}if(nG&&ok&&++tries>=700)break}}}}
+    // a level that has a crossing keeps one (asked by the user). With T pieces at hand: the free side of a junction gets a side
+    // road that runs into the side of another straight piece of road, which turns the junction into a crossing
+    let xok=true;if(wantX&&!nG){const R2=roadMasks(l,paths),p4=m=>(m&1)+(m>>1&1)+(m>>2&1)+(m>>3&1);if(R2.errs.length||![...R2.M.values()].includes(15)){xok=false;
+      const all=R2.M,free=(c,k)=>okCell(c,k)&&!all.has(k)&&!entK.has(k)&&!stubK.has(k),ts=[...all.entries()].filter(([k,m])=>p4(m)==3&&!entK.has(k)&&!stubK.has(k)&&!hard.has(k));
+      for(const [ak,m] of hasT?ts:[]){const A=un(ak),j0=[0,1,2,3].find(j=>!(m>>j&1)),c1=[A[0]+GD[j0][0],A[1]+GD[j0][1]],k1=ck(...c1);if(!free(c1,k1))continue;
+       const D=new Map([[k1,{c:c1,k:k1,d:0,n:1,p:null}]]),done=new Set(),WX=new Map();let hit=null;
+       while(!hit){let b=null;for(const v of D.values())if(!done.has(v.k)&&(!b||v.d<b.d))b=v;if(!b)break;done.add(b.k);if(b.goal){hit=b;break}
+        for(let j=0;j<4;j++){const c=[b.c[0]+GD[j][0],b.c[1]+GD[j][1]],k=ck(...c);if(done.has(k))continue;let g=false;
+         if(all.has(k)){const mm=all.get(k);if(k==ak||b.n<2||(mm!=5&&mm!=10)||(mm>>j&1)||entK.has(k)||stubK.has(k)||hard.has(k)||Math.abs(c[0]-A[0])+Math.abs(c[1]-A[1])<2)continue;g=true}else if(!free(c,k))continue;
+         if(!WX.has(k))WX.set(k,1+rnd());const d=b.d+(g?0:WX.get(k)),o=D.get(k);if(!o||d<o.d)D.set(k,{c,k,d,n:b.n+1,p:b,goal:g})}}
+       if(!hit)continue;const lp=[];for(let v=hit;v;v=v.p)lp.push(v.c);lp.push(A);lp.reverse();if(lp.length<4)continue;(paths.loops=paths.loops||[]).push(lp);
+       const R3=roadMasks(l,paths);if(!R3.errs.length&&[...R3.M.values()].includes(15)&&roadPlan(l,R3.M).fits){xok=true;break}paths.loops.pop()}}}
+    const ng=nG?paths.gates.filter(g=>g.useful).length:0;const nd=nG?paths.dead||0:0;if(ok&&ng==nG&&!nd&&(xok||att>=250))return paths;const sc=ng*100+(nG?paths.gates.length*10:0)+(ok?5:0)+(xok?50:0)+f-nd*3;if(sc>bestF){bestF=sc;best=paths;bestOk=ok}if(nG&&ok&&++tries>=700)break}}}}
  genRoad.short=!!best&&!bestOk;return best}
 // the road cells that lie on a shortest way from a spawn point to the base, for some choice of open and closed gates
 // (enemies are taken to walk the shortest open way). A cell that is never in this set is road that is never used.
@@ -762,11 +784,13 @@ function roadUse(l,M,gates){const G=ginfo(l),starts=G.stubs.map(s=>ck(...s.c)).f
 // which sides of every road cell are open, and whether the design is a road the game's tiles can make
 function roadMasks(l,paths){const G=ginfo(l),S=gscen(l),M=new Map(),errs=[],seen=new Map(),add=(c,j)=>{const k=ck(...c);M.set(k,(M.get(k)||0)|1<<j)},[x0,x1,z0,z1]=G.b;
  if(!Array.isArray(paths)||paths.length!=G.stubs.length)return {M,errs:[`give exactly ${G.stubs.length} road(s), one for every spawn point`]};
- paths.forEach((p,pi)=>{const st=G.stubs[pi];if(!Array.isArray(p)||!p.length||!p.every(c=>Array.isArray(c)&&c.length==2&&c.every(Number.isInteger))){errs.push(`road ${pi+1} is not a list of [x,z] cells`);return}
+ // a road may end on a cell of another road, whichever of the two comes first in the list
+  const inner=new Map();paths.forEach((p,pi)=>{if(Array.isArray(p))p.forEach((c,i)=>{if(i<p.length-1&&Array.isArray(c))inner.set(ck(...c),pi)})});
+  paths.forEach((p,pi)=>{const st=G.stubs[pi];if(!Array.isArray(p)||!p.length||!p.every(c=>Array.isArray(c)&&c.length==2&&c.every(Number.isInteger))){errs.push(`road ${pi+1} is not a list of [x,z] cells`);return}
   if(p[0][0]!=st.c[0]||p[0][1]!=st.c[1]){errs.push(`road ${pi+1} must start at [${st.c}]`);return}add(p[0],st.from);
   for(let i=0;i<p.length;i++){const c=p[i],k=ck(...c),last=i==p.length-1;let joined=false;
    if(i){const a=p[i-1],j=GD.findIndex(d=>d[0]==c[0]-a[0]&&d[1]==c[1]-a[1]);if(j<0){errs.push(`road ${pi+1}: [${a}] and [${c}] are not next to each other`);return}add(a,j);add(c,(j+2)&3)}
-   if(seen.has(k)){if(!(last&&i&&seen.get(k)!=pi)){errs.push(`road ${pi+1} uses cell [${c}] twice`);return}joined=true}
+   if(last&&i&&inner.has(k)&&inner.get(k)!=pi)joined=true;else if(seen.has(k)){if(!(last&&i&&seen.get(k)!=pi)){errs.push(`road ${pi+1} uses cell [${c}] twice`);return}joined=true}
    else{seen.set(k,pi);if(c[0]<x0||c[0]>x1||c[1]<z0||c[1]>z1){errs.push(`road ${pi+1}: [${c}] is outside the map`);return}if(G.pcells.has(k)||G.fixed.has(k)){errs.push(`road ${pi+1}: [${c}] is on the base platform or on a spawn piece`);return}if(S&&S.block.has(k)){errs.push(`road ${pi+1}: [${c}] is blocked by a large object`);return}}
    if(last&&!joined){const e=G.entries.find(e=>e.c[0]==c[0]&&e.c[1]==c[1]);if(!e){errs.push(`road ${pi+1} must end on a base entrance (${G.entries.map(e=>'['+e.c+']').join(' or ')}) or on a cell of an earlier road`);return}add(c,e.dir)}}});
  for(const p of paths.loops||[]){if(!Array.isArray(p)||p.length<4||!p.every(c=>Array.isArray(c)&&c.length==2&&c.every(Number.isInteger))){errs.push('a side road must be a list of at least 4 [x,z] cells');continue}

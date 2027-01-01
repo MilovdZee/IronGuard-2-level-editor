@@ -828,3 +828,29 @@ one base only (the first), so in a random level the second base got no road. Lev
 - Tested in the browser: level 16 and 28, 6 numbers each over all road lengths: every layout ends at both bases;
   level 16 made in full 4 times, both entrance cells carry road; levels 1 and 23 behave as before.
   Not tested: a build of such a level, and where the enemies walk in the game (the headset).
+
+## Crossings and dead road ends (2027-01-01)
+
+Asked by the user: "When there is a road cross make sure to connect every entry to another road. There should
+never be hard stops in roads" (seen on level 19) and "If there was a crossing I want it to stay in the level".
+- Cause: levels 19 and 24 have one crossing piece and no T piece. `ginfo` lets a crossing stand in for a T
+  (`need[m].alt`), so every junction of a random road there got a crossing with one arm leading nowhere.
+- Levels with a crossing piece: 13, 14, 17, 29 (these also have T pieces), 19 and 24 (crossing only).
+- `genRoad` now:
+  - `xmode` (no T piece, 19 and 24): roads only meet in a full crossing. A road may run into the side of another
+    road when the next road runs into the same cell from the opposite side (`pend`). The roads are laid in a
+    chance order, because the road the others run into has to lie between them. A layout without a crossing is
+    thrown away. No side roads.
+  - `wantX` with T pieces (13, 14, 17, 29): when the layout has no crossing, the free side of a junction gets a
+    side road that runs into the side of another straight piece, which makes the junction a crossing. Until try
+    250 a layout without a crossing is not accepted. Only in levels without gates (none of these has gates).
+    Such a side road may be one the enemies never walk; the user asked for the crossing to stay.
+  - `roadMasks`: a road may end on a cell of another road whichever of the two comes first in the list (`inner`).
+- Tested in the browser, 6 numbers each over all road lengths: levels 13, 14, 17, 19, 24, 29 always one crossing,
+  19 and 24 no junction with three arms, no errors, all fit; level 1 as before. Level 19 made in full once and
+  looked at. Not tested: a build of these levels and the game on the headset.
+
+## Previous and next level (2027-01-01)
+
+Asked by the user: two buttons beside the level selector (`lprev`, `lnext`). They do the same as choosing a level
+in the list and stop at the first and last level. Tested in the browser.

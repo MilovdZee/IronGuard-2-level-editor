@@ -43,6 +43,7 @@ What a random level keeps to:
 - at least half of the build zones lie along the road, and none right next to a spawn point
 - every stone the player has to blast lies under a build zone next to the road
 - in a level with two bases, both bases get a road
+- a road never ends dead, and a level that has a crossing keeps one, with all four sides in use
 - street lights stay with the road: beside it, on straight pieces first, spread evenly, and never on the road itself
 - an object that carries a sign is never taken away; it always gets a place
 - waves get heavier, with the first one the lightest; enemies that never walk to the base never come alone
