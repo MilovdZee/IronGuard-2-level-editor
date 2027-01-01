@@ -985,3 +985,10 @@ while others come in.
   are hidden. A thin dark outline of the old road stays (the soft edge of that black).
 - Tested in the browser on level 1, looked at before and after. Gates stay visible (not road tiles).
 
+## Show > Change lines (2027-01-01)
+
+- Asked by the user: a tick next to Roads, Route points and the others for the orange change lines. New layer
+  `chgl` ("Change lines", on by default as before): unticked, the dashed orange line from an object's old place
+  to its new one and the dashed square at the old place are not drawn. The orange outline of a moved object
+  itself stays (Claude's choice: it marks the object, it is not a line). Tested in the browser on level 1.
+

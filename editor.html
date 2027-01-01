@@ -116,7 +116,7 @@ if(!window.IG2DATA){document.body.innerHTML='<div style="font:16px sans-serif;ma
 const LEVELS=IG2DATA.levels;
 const ENEMIES=IG2DATA.enemies;
 const KIND={platform:['Platform',1],zone:['Build zone',1],crate:['Hidden crate',1],player:['Player start',1],road:['Road tile',0],spawn:['Spawn point',0],base:['Base',0],node:['Route point',1],decor:['Sign, smoke or light',1]};
-const LAYERS=[['back','Far backdrop'],['scen','Scenery'],['floor','Floor image'],['fpat','Floor patterns'],['fsh','Floor shadows'],['road','Roads'],['route','Route points'],['zone','Build zones'],['platform','Platforms'],['crate','Hidden crates'],['decor','Signs, smoke and lights'],['aroad','Road area'],['ahero','Hero area'],['aair','Air area']];
+const LAYERS=[['back','Far backdrop'],['scen','Scenery'],['floor','Floor image'],['fpat','Floor patterns'],['fsh','Floor shadows'],['road','Roads'],['route','Route points'],['zone','Build zones'],['platform','Platforms'],['crate','Hidden crates'],['decor','Signs, smoke and lights'],['chgl','Change lines'],['aroad','Road area'],['ahero','Hero area'],['aair','Air area']];
 const OFF=new Set(['back','aroad','ahero','aair']),AREA={aroad:['road',[255,140,0,150]],ahero:['hero',[170,90,255,115]],aair:['air',[0,185,255,100]]},aimg={};
 const abits={};function areaBits(l,nm){const id=l+nm;if(abits[id])return abits[id];const a=LEVELS[l].areas[nm],bin=atob(a.b),u=new Uint8Array(a.w*a.d);for(let i=0;i<u.length;i++)u[i]=bin.charCodeAt(i>>3)>>(i&7)&1;return abits[id]=u}
 // the road area follows the road tiles: cells under a deleted or moved tile close, the same pattern opens at the new place
@@ -314,7 +314,7 @@ function render(){syncCopies(lv);palette();gateUI();floorUI();const L=LEVELS[lv]
  for(const k in AREA)if(show[k]){const a=areaImg(lv,k);if(a)o.push(`<image href="${a.url}" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" preserveAspectRatio="none" style="image-rendering:pixelated;pointer-events:none"/>`)}
  if(!hide.route){const ar=autoRoute(lv);for(const [p,q] of ar.links)o.push(`<line class="link" x1="${p[0]}" y1="${-p[2]}" x2="${q[0]}" y2="${-q[2]}"/>`);for(const p of ar.add)o.push(`<circle class="anode" cx="${p[0]}" cy="${-p[2]}" r=".035"/>`)}
  const m=mods[lv]||{};
- for(const id in m){const it=item(lv,id);if(!it||hidden(it))continue;const p=m[id];o.push(`<line class="gline" x1="${it.x}" y1="${-it.z}" x2="${p[0]}" y2="${-p[2]}"/>`+(it.kind=='node'?'':`<rect class="ghost" x="${it.x-.2}" y="${-it.z-.2}" width=".4" height=".4"/>`))}
+ if(!hide.chgl)for(const id in m){const it=item(lv,id);if(!it||hidden(it))continue;const p=m[id];o.push(`<line class="gline" x1="${it.x}" y1="${-it.z}" x2="${p[0]}" y2="${-p[2]}"/>`+(it.kind=='node'?'':`<rect class="ghost" x="${it.x-.2}" y="${-it.z-.2}" width=".4" height=".4"/>`))}
  for(const k of ['zone','base','spawn','node','platform','crate','player','decor'])for(const it of L.items){if(it.kind!=k||hidden(it)||(k=='node'&&autoRoute(lv).del.has(it.ni)))continue;const p=pos(lv,it),mv=KIND[k][1];
   o.push(`<g class="it k-${k}${mv?' mov':''}${m[it.id]?' chg':''}${sel==it.id||group.has(it.id)?' sel':''}" data-id="${it.id}" transform="translate(${p[0]} ${-p[2]})"><title>${label(lv,it)} (${p[0]}, ${p[2]})${mv?'':', locked'}</title>${shape(it)}${k=='node'?'':'<circle class="ring" r=".46"/>'}</g>`)}
  for(const it of L.items)if(it.kind=='spawn'||it.kind=='base')o.push(`<g transform="translate(${it.x} ${-it.z})"><text class="lbl" ${UP} y="-.55">${it.kind=='base'?'Base':'Spawn '+it.n}</text></g>`);
