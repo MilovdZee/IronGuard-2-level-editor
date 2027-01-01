@@ -74,8 +74,8 @@ What it cannot do: add a 31st level (the game's level list is fixed). Not built:
 changing turrets, upgrades and the enemies themselves.
 
 Nearly all of this has been tried in the game on the headset and works: moved and added objects, roads, gates,
-floor, light, waves and random levels. Not tried in the game yet: the rules for street lights and for objects with
-a sign, and a whole set of 30 levels. `NOTES.md` keeps the list of what is proven.
+floor, light, waves and random levels, including the rules for street lights and for objects with a sign, and a
+whole set of 30 random levels. `NOTES.md` keeps the list of what is proven.
 
 ## No game data in this project
 

@@ -1020,3 +1020,10 @@ while others come in.
 - Tested in the browser: levels 4 and 5, 8 random levels each: 0 stones under a platform, every stone on a
   build zone, every platform on a build zone. Not tested in the game.
 
+## Tested in the game by the user (2027-01-01)
+
+- Told by the user: a full set of 30 random levels, the street light rules and the rule for objects with a sign
+  have all been tested in the game and work. The README sentence about what is not tried yet is updated.
+- Still not tried in the game (as far as told): the wave difficulty number and the road-length rule for waves,
+  the Base entrances input, crystals as fixed stones, no platform under a blast stone, corruptor timing.
+
