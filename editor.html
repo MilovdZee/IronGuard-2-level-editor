@@ -631,7 +631,7 @@ function gscen(l){const m=models[l];if(!m||!m.ready||m.nu===undefined||!m.pos)re
  // also the loose green, red and mint stones of the group LevelObjects (Stone_02, Mineral_01 ...), which are no unit: the stones the player blasts
  // blast stones (Mineral_01 ..., with IG_BuildZoneBlocker in the game): they lie on build zones and follow their zone, so they are no obstacle and no loose scenery
  const mineral=ui=>/^Mineral/i.test(m.units[ui][1])&&/^(LevelObjects|Minerals)$/.test(grp[ui]||'');
- const rock=ui=>!mineral(ui)&&(/rock|stone/i.test(grp[ui]||'')||/rock|stone|boulder/i.test(m.units[ui][1])),rockObj=o=>o[7]>=0?rock(o[7]):/^(stone|mineral|rock|boulder)/i.test(o[0])||/mineral|rock/i.test(o[1])||/^Minerals_/.test(o[6]||'');
+ const rock=ui=>!mineral(ui)&&(/rock|stone/i.test(grp[ui]||'')||/rock|stone|boulder/i.test(m.units[ui][1])),rockObj=o=>o[7]>=0?rock(o[7]):/^(stone|mineral|rock|boulder|crystal)/i.test(o[0])||/mineral|rock/i.test(o[1])||/^Minerals_/.test(o[6]||'');
  const keep=L.items.filter(i=>i.kind=='base'||i.kind=='spawn'||i.kind=='player'),mov=[],isMov=new Set(),[x0,x1,z0,z1]=G.b;
  for(let ui=0;ui<m.nu;ui++){const b=bb[ui],u=m.units[ui];if(!b||T[u[0]]||grp[ui]=='Pathfinding'||grp[ui]=='Background'||/^Terrain/.test(grp[ui]))continue;
   const cx=(b[0]+b[1])/2,cz=(b[2]+b[3])/2;if(mineral(ui)||b[1]-b[0]>3.2||b[3]-b[2]>3.2||b[4]>.8||/lava|water/i.test(u[1])||cx<x0-1.5||cx>x1+1.5||cz<z0-1.5||cz>z1+1.5)continue;
@@ -680,7 +680,10 @@ function gscen(l){const m=models[l];if(!m||!m.ready||m.nu===undefined||!m.pos)re
   for(let t=o[4];t<o[4]+o[5];t++){const v=idx[t]*3;if(pos[v+1]*sc>=.06)s.add(ck(Math.round(pos[v]*sc),Math.round(pos[v+2]*sc)))}}
  for(const [ui,s] of pm)if(s.size)peb.push({u:m.units[ui],cells:s});
  const min=[];for(let ui=0;ui<m.nu;ui++)if(bb[ui]&&mineral(ui))min.push({u:m.units[ui],b:bb[ui]});
- return m._gs={mov,block,sblock,rock:rockC,peb,min,F,bb}}
+ // blast stones that are no unit (level 4: loose Mineral_0x and Stone_0x of the group Minerals) cannot be moved: the cell of each heap
+ // (the build zone the game has on it) always keeps a build zone. Every other stone cell never gets one (asked by the user)
+ const lmin=new Set(),zc=new Set(G.zones.map(z=>ck(Math.round(z.x),Math.round(z.z))));for(let i=0;i<m.no;i++){const o=m.objs[i];if(o[7]>=0||!(o[1]=='Minerals'||/^Minerals_/.test(o[6]||'')))continue;let sx=0,sz=0,n=0;for(let t=o[4];t<o[4]+o[5];t++){const v=idx[t]*3;sx+=pos[v]*sc;sz+=pos[v+2]*sc;n++}if(!n)continue;const k=ck(Math.round(sx/n),Math.round(sz/n));if(zc.has(k))lmin.add(k)}
+ return m._gs={mov,block,sblock,rock:rockC,peb,min,lmin,F,bb}}
 // height: a moved object keeps its height above the ground. The ground under an object is the middle value of nine points under it.
 // An object that stood on something else (more than 20 cm above the ground) is put on the ground when it moves more than half a metre.
 function gmed(F,B,dx,dz){const v=[];for(const a of [.2,.5,.8])for(const b of [.2,.5,.8])v.push(F.ground(B[0]+(B[1]-B[0])*a+dx,B[2]+(B[3]-B[2])*b+dz));v.sort((p,q)=>p-q);return v[4]}
@@ -836,10 +839,10 @@ const roadOpen=(l,x,z)=>{const a=LEVELS[l].areas&&LEVELS[l].areas.road;if(!a)ret
 // no build zone directly next to a spawn point (asked by the user): not in the eight cells around it, and not side to side with its fixed piece
 function spawnNear(l,x,z){const G=ginfo(l);return G.spawns.some(s=>Math.abs(Math.round(s.x)-x)<=1&&Math.abs(Math.round(s.z)-z)<=1)||GD.some(d=>G.fixed.has(ck(x+d[0],z+d[1])))}
 function genZones(l,road,rnd){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,sp=new Set(G.spawns.map(s=>ck(Math.round(s.x),Math.round(s.z)))),c=[],R=[...road].map(un);
- for(let x=x0-1;x<=x1+1;x++)for(let z=z0-1;z<=z1+1;z++){const k=ck(x,z);if(road.has(k)||G.pcells.has(k)||G.fixed.has(k)||sp.has(k)||spawnNear(l,x,z)||roadOpen(l,x,z))continue;let d=9;for(const [a,b] of R){const q=Math.max(Math.abs(a-x),Math.abs(b-z))+(a!=x&&b!=z?.4:0);if(q<d)d=q}
-  const big=S&&S.block.has(k)&&!S.rock.has(k);c.push([d+rnd()*.9+(x<x0||x>x1||z<z0||z>z1?1.5:0)+(big?4:0),x,z,d==1&&!big])}
+ for(let x=x0-1;x<=x1+1;x++)for(let z=z0-1;z<=z1+1;z++){const k=ck(x,z);if(road.has(k)||G.pcells.has(k)||G.fixed.has(k)||sp.has(k)||spawnNear(l,x,z)||roadOpen(l,x,z)||(S&&(S.rock.has(k)||S.lmin.has(k))))continue;let d=9;for(const [a,b] of R){const q=Math.max(Math.abs(a-x),Math.abs(b-z))+(a!=x&&b!=z?.4:0);if(q<d)d=q}
+  const big=S&&S.block.has(k);c.push([d+rnd()*.9+(x<x0||x>x1||z<z0||z>z1?1.5:0)+(big?4:0),x,z,d==1&&!big])}
  // at least half of the build zones lie against the road, side to side (asked by the user), as far as there are such cells
- c.sort((a,b)=>a[0]-b[0]);const N=G.zones.length,first=c.filter(v=>v[3]).slice(0,Math.ceil(N/2)),got=new Set(first),all=[...first,...c.filter(v=>!got.has(v))];return all.slice(0,N).map(v=>[v[1],v[2]])}
+ c.sort((a,b)=>a[0]-b[0]);const N=G.zones.length,first=c.filter(v=>v[3]).slice(0,Math.ceil(N/2)),got=new Set(first),all=[...first,...c.filter(v=>!got.has(v))],fix=S?[...S.lmin].filter(k=>!road.has(k)).map(un):[];return [...fix,...all.slice(0,Math.max(0,N-fix.length)).map(v=>[v[1],v[2]])]}
 function applyZones(l,cells){const G=ginfo(l),want=new Map(cells.map(c=>[ck(...c),c])),free=[];
  for(const z of G.zones){const k=ck(Math.round(z.x),Math.round(z.z));if(want.has(k)){want.delete(k);put(l,z.id,orig(z))}else free.push(z)}
  const rest=[...want.values()];free.forEach((z,i)=>put(l,z.id,rest[i]?[rest[i][0],z.y,rest[i][1]]:orig(z)));

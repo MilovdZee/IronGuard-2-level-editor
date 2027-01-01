@@ -917,3 +917,22 @@ while others come in.
   the shortest road, 95-115 as long as now, 130-190 on the longest. Corruptor rules still hold (none late, none
   under 3 s). Not tested: in the game; whether the number matches how hard it feels; more kill money on long
   roads (more enemies) is not weighed in; the AI design path does not use it.
+
+## Crystals on the road, build zones on rocks (2027-01-01)
+
+- Reported by the user for level 4: a rock on the road (it was the loose `Crystal_blue`), and build zones together
+  with rocks. Decision of the user: a build zone never lies on a rock; only rocks that can be blasted lie on one.
+  This replaces the earlier reading of "a zone may lie on a stone", which let zones onto every fixed rock.
+- Cause 1: loose objects (no unit) were only seen as stone when the name starts with stone, mineral, rock or
+  boulder. `Crystal_blue` / `Crystal_yellow` (group LevelObjects, 24 cm high, under the 25 cm line of other
+  obstacles) were invisible. Now names that start with crystal count too (`rockObj` in `gscen`).
+- Cause 2: `genZones` gave fixed rock cells no penalty. Now a cell of `S.rock` never gets a build zone.
+- Level 4 has its blast stones as loose objects (group Minerals, two heaps), not as units, so `S.min` is empty
+  there and they cannot move. New `S.lmin`: the cells of such heaps that have a build zone in the game; these
+  always get a build zone again (first in the list of `genZones`), and no road, as they are rock cells.
+- Tested in the browser: level 4, 12 random levels (3 lengths x 4 numbers): 0 road cells on a crystal or rock,
+  0 build zones on a rock or crystal, both blast heaps have a zone, 55 of 55 zones. Level 5 (blast stones as
+  units), 3 levels: 0 zones on rock, all 7 blast stones on a zone. Other levels not run. Not tested in the game.
+- Not changed: the AI design path may still name a zone cell on a rock; a movable rock next to a zone may
+  stick a little into its cell.
+
