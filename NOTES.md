@@ -799,3 +799,8 @@ spread them as evenly over the road as possible.
   ground is open; the object is lifted by the height of the ground (`gdy`). Roads and build zones still use `block`.
   Tested on level 1 (plateau of 25 cm, 6 cells opened): 6 numbers, 74 of 618 moved objects on the raised level,
   none outside, none removed; looked at in the 3D view. Not tested: other levels and the headset.
+
+## Default road length (2027-01-01)
+
+Asked by the user: the road length on the Create tab starts at "As long as now" (was "Medium"). Not tested in the
+browser; it is one `selected` in the list.
