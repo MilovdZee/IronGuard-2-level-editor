@@ -840,22 +840,26 @@ function applyScenery(l,occ,shuffle,rnd,road){const S=gscen(l),G=ginfo(l),[x0,x1
  for(const o of S.mov){if(isLamp.has(o))continue;delete sm[o.u[0]];delete sd[o.u[0]];const cs=full(o,0,0);if(cs.some(k=>occ.has(k))||(shuffle&&o.cx>=x0-.5&&o.cx<=x1+.5&&o.cz>=z0-.5&&o.cz<=z1+.5))go.push(o);else cs.forEach(k=>big.set(k,(big.get(k)||0)+1))}
  // an object that carries a sign, smoke or a light is never taken away (asked by the user): such objects are placed first, and when
  // the random tries find nothing, scan() goes through every cell of the map: first with all rules, then allowing it next to other
- // things, then on any ground; only the road, build zones, crates, the base and spawn points stay forbidden. Such an object always
- // stays inside the playing field (asked by the user: behind the mountains it is as good as gone); loose scenery may go outside. avoid: cells that no
+ // things, then on any ground; only the road, build zones, crates, the base and spawn points stay forbidden. scan() only looks
+ // inside the playing field; mp: the last pass to try (loose scenery stops after pass 1). avoid: cells that no
  // part of the object may touch (the road, when an object is moved off it afterwards)
  const signed=o=>o.decor.length>0||o.riders.length>0,wide=(o,dx,dz)=>{const r=[];for(let x=Math.round(o.b[0]+dx);x<=Math.round(o.b[1]+dx);x++)for(let z=Math.round(o.b[2]+dz);z<=Math.round(o.b[3]+dz);z++)r.push(ck(x,z));return r};
- const scan=(o,avoid)=>{const w=o.b[1]-o.b[0],d=o.b[3]-o.b[2],hx=w>1.2&&Math.round(w)%2==0?.5:0,hz=d>1.2&&Math.round(d)%2==0?.5:0,cand=[];for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)cand.push([x,z]);
+ const scan=(o,avoid,mp=2)=>{const w=o.b[1]-o.b[0],d=o.b[3]-o.b[2],hx=w>1.2&&Math.round(w)%2==0?.5:0,hz=d>1.2&&Math.round(d)%2==0?.5:0,cand=[];for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)cand.push([x,z]);
   for(let i=cand.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]]}
-  for(const pass of [0,1,2])for(const q of cand){const dx=q[0]+hx-o.cx,dz=q[1]+hz-o.cz,cs=full(o,dx,dz);if(cs.some(k=>occ.has(k)||G.pcells.has(k)||G.fixed.has(k)))continue;if(avoid&&wide(o,dx,dz).some(k=>avoid.has(k)))continue;
+  for(let pass=0;pass<=mp;pass++)for(const q of cand){const dx=q[0]+hx-o.cx,dz=q[1]+hz-o.cz,cs=full(o,dx,dz);if(cs.some(k=>occ.has(k)||G.pcells.has(k)||G.fixed.has(k)))continue;if(avoid&&wide(o,dx,dz).some(k=>avoid.has(k)))continue;
    if(pass<2&&cs.some(k=>S.block.has(k)||S.rock.has(k)||(big.get(k)||0)>=(pass?2:1)))continue;const g1=gmed(F,o.b,dx,dz),nx=o.cx+dx,nz=o.cz+dz,inMap=nx>x0-1&&nx<x1+1&&nz>z0-1&&nz<z1+1;if(pass<2&&(g1<-.3||g1>.6))continue;
    cs.forEach(k=>big.set(k,(big.get(k)||0)+1));delete sd[o.u[0]];sm[o.u[0]]=Object.assign({d:[r3(dx),g1>.6?0:gdy(l,o.b,dx,dz),r3(dz)]},rec(o));return true}
   return false};applyScenery.scan=scan;
  go.sort((a,b)=>signed(b)-signed(a)||(b.b[1]-b.b[0])*(b.b[3]-b.b[2])-(a.b[1]-a.b[0])*(a.b[3]-a.b[2]));
- for(const o of go){let ok=false;const w=o.b[1]-o.b[0],d=o.b[3]-o.b[2],half=v=>v>1.2&&Math.round(v)%2==0?.5:v<.7?(rnd()-.5)*.5:0;
-  const small=w<.9&&d<.9;for(let t=0;t<480&&!ok;t++){const e=signed(o)?0:t<160?1:4,lim=t<320?1:2,dx=x0-e+Math.floor(rnd()*(x1-x0+1+2*e))+half(w)-o.cx,dz=z0-e+Math.floor(rnd()*(z1-z0+1+2*e))+half(d)-o.cz,cs=full(o,dx,dz);
+ // where things go, in this order (asked by the user): a free spot inside the playing field; when the random tries find none and the
+ // object has to leave its place, a search of every cell of the field; and only when the field is full (a very long road), the
+ // stretch behind the mountains, up to 4 cells outside the field
+ for(const o of go){let ok=false;const w=o.b[1]-o.b[0],d=o.b[3]-o.b[2],half=v=>v>1.2&&Math.round(v)%2==0?.5:v<.7?(rnd()-.5)*.5:0,small=w<.9&&d<.9;
+  const tries=(n,e,l2)=>{for(let t=0;t<n&&!ok;t++){const lim=l2||t>=n*2/3?2:1,dx=x0-e+Math.floor(rnd()*(x1-x0+1+2*e))+half(w)-o.cx,dz=z0-e+Math.floor(rnd()*(z1-z0+1+2*e))+half(d)-o.cz,cs=full(o,dx,dz);
    if(cs.some(k=>occ.has(k)||(small?(tiny.get(k)||0)>=3||(big.get(k)||0)>=lim:(big.get(k)||0)>=lim||(lim<2&&tiny.has(k)))||S.block.has(k)||S.rock.has(k)||G.pcells.has(k)||G.fixed.has(k)))continue;let dy=gdy(l,o.b,dx,dz);const g1=gmed(F,o.b,dx,dz),nx=o.cx+dx,nz=o.cz+dz,inMap=nx>x0-1&&nx<x1+1&&nz>z0-1&&nz<z1+1;if(g1<-.3||(g1>.6&&inMap))continue;if(g1>.6)dy=0;
-    cs.forEach(k=>(small?tiny:big).set(k,((small?tiny:big).get(k)||0)+1));sm[o.u[0]]=Object.assign({d:[r3(dx),dy,r3(dz)]},rec(o));ok=true;moved++}
-  if(!ok&&signed(o)&&full(o,0,0).some(k=>occ.has(k))&&scan(o,road)){ok=true;moved++}
+    cs.forEach(k=>(small?tiny:big).set(k,((small?tiny:big).get(k)||0)+1));sm[o.u[0]]=Object.assign({d:[r3(dx),dy,r3(dz)]},rec(o));ok=true;moved++}};
+  tries(480,0,0);
+  if(!ok&&full(o,0,0).some(k=>occ.has(k))){if(scan(o,road,signed(o)?2:1)){ok=true;moved++}else tries(160,4,1)}
   if(!ok){const cs=full(o,0,0);if(cs.some(k=>occ.has(k))&&!signed(o)){sd[o.u[0]]=rec(o);gone++}else cs.forEach(k=>big.set(k,(big.get(k)||0)+1))}}
  return [moved,gone]}
 // after a level is made: road cells where something higher than 25 cm still stands (fixed things and scenery at its new place)

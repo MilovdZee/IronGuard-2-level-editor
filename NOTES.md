@@ -783,3 +783,12 @@ spread them as evenly over the road as possible.
   (`G.b`), in the random tries and in `scan()`, and not on high ground except as the very last resort.
   Tested on level 1 with 12 numbers and all five road lengths: 48 moves of objects with a sign, none outside the
   field, none on the road, none removed; no street light removed.
+- Rule from the user, for all scenery: do not use the stretch behind the mountains; only when there is no spot
+  left because a very long road takes up the space. Order now in `applyScenery`: 480 random tries inside the
+  playing field; for an object that has to leave its place, a search of every cell of the field (`scan`, loose
+  scenery up to pass 1, objects with a sign up to pass 2); only then 160 tries up to 4 cells outside the field;
+  loose scenery that still finds nothing is removed as before, an object with a sign stays.
+  Before this, a third of the tries already looked one cell outside and another third four cells outside.
+  Tested on level 1, 6 numbers per road length: Short, Medium and "As long as now": 0 of about 618 moved objects
+  outside; Longer: 29 of 537 outside and 2 removed; Very long: 213 of 516 outside and 24 removed; objects with a
+  sign never outside. Not tested: other levels and the headset.
