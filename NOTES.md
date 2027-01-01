@@ -698,3 +698,14 @@ Two different things are called stones:
   missing one), upload (newest, by name, unknown name), both, restore, download with the comparison, and
   `--mtp` without a device. In the real folder: `list`, `setup --list` and finding the original game file.
 - Not tested: a real build and upload through `action.py` with the headset, and anything on Mac or Windows.
+
+## Sharing levels (2027-01-01)
+
+- Chosen by the user: level packs are shared in the GitHub Discussions of the repository, category "Level
+  packs". README and homepage have a section "Sharing levels" that links there.
+- What may be shared: a random level as level + number + Road and Waves settings, or the editor's changes file
+  (in a zip). Never a built game file or the APK. The changes file holds old and new places of moved things and,
+  for a level with changed waves, that level's whole wave list, so it carries a little of the game's own
+  numbers; the user was told and has not said whether the maker was asked about level packs.
+- Claude wrote a pinned post for the user to place. Not checked by Claude: whether Discussions is switched on,
+  whether the category exists, and whether GitHub accepts a `.json` attachment (hence "in a zip").

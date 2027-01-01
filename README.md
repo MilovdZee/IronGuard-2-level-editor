@@ -182,6 +182,27 @@ before uploading.
 
 The original game file is never changed: a build is always a new file in `builds/`.
 
+## Sharing levels
+
+Levels can be shared in the [Discussions](https://github.com/MilovdZee/IronGuard-2-level-editor/discussions) of this project, in the category "Level packs". There are two
+ways:
+
+- **A random level:** post the level, the number next to "Make from number", and the Road and Waves settings.
+  Someone else fills in the same on the Create tab and gets the same level.
+- **A level edited by hand:** post the changes file that "Save changes file" gives, packed in a `.zip`. It only
+  holds what you changed.
+
+To use someone's changes file, open it with "Open changes file" in the editor to look at it first, or build it
+directly:
+
+```bash
+python3 action.py both the_file.json
+```
+
+**Never share a built game file** (`.obb`) or the app file (`.apk`), here or anywhere else. A built game file is
+a full copy of the game, and the game belongs to its makers. A level number or a changes file is useless without
+your own copy of the game, which is how it should be.
+
 ## Files
 
 - `editor.html`: the editor (one page, no server needed)
