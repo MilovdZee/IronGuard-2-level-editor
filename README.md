@@ -45,9 +45,8 @@ What a random level keeps to:
 What it cannot do: add a 31st level (the game's level list is fixed). Not built: making a level larger, and
 changing turrets, upgrades and the enemies themselves.
 
-Most of this has been tried in the game on the headset: moved and added objects, roads, gates, floor, light,
-waves and random levels with long roads. The newest rules of the random levels have not been tried in the game yet;
-`NOTES.md` keeps the list of what is proven and what is not.
+All of this has been tried in the game on the headset and works: moved and added objects, roads, gates, floor,
+light, waves, and random levels made with the rules above. `NOTES.md` keeps the list of what is proven.
 
 ## No game data in this project
 

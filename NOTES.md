@@ -426,6 +426,13 @@ Update this file when something is decided, proven or disproven. Mark what was t
 - Enemy routes come from a pre-calculated route file, not from the route points in the level file.
   Changing only the level file does nothing; rewriting the route file works (level 1, 22 cm sideways).
 
+- The newest rules of the random levels work in the game (told by the user on 2027-01-01: "have been tested and
+  work fine"). These are the rules of 2027-01-01 in the sections below: roads off stones, ordinary rocks
+  shuffled, blast stones under a build zone next to the road, build zones along the road and away from spawn
+  points, gates and side roads that are of use, waves that get heavier, corruptors never alone. The user did
+  not say which levels were played; where a section below still says "not tested on the headset", this entry
+  is newer.
+
 ## Known from the files, not tested on the headset
 
 - Scene files `level4`..`level33` are game levels 1..30. Every level has the same structure.
