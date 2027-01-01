@@ -1029,3 +1029,12 @@ while others come in.
   platform under a blast stone, and the corruptor timing. Older "not tested in the game" lines for these in the
   sections above are out of date.
 
+## New screenshots (2027-01-01)
+
+- Asked by the user: new screenshots, with the map under a small angle. The three in `docs/screenshots/` are
+  made anew at 1440 x 860 with the view turned 20 degrees (`setCam(20,false)`), zoomed out a little so the
+  whole map shows: Move tab (level 1), Waves tab (level 1, with the new damage a second figures), Create tab
+  (level 17 made with number 2027, Change lines unticked for a calm picture). Same way of making as before
+  (page copied into an SVG `foreignObject`, drawn on a canvas, saved as JPEG).
+- The Base entrances input is a little wider (64 px) so its "any" hint is readable.
+
