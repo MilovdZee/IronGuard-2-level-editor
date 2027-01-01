@@ -1037,4 +1037,8 @@ while others come in.
   (level 17 made with number 2027, Change lines unticked for a calm picture). Same way of making as before
   (page copied into an SVG `foreignObject`, drawn on a canvas, saved as JPEG).
 - The Base entrances input is a little wider (64 px) so its "any" hint is readable.
+- The user kept seeing the old Waves picture in the README on GitHub after a forced reload, although GitHub
+  served the new file (checked: 261,309 bytes on all three addresses). The pictures got new names
+  (`move-tab.jpg`, `create-tab.jpg`, `waves-tab.jpg`) so no cache can hand out the old ones. When a screenshot
+  is replaced again, give it a new name too.
 

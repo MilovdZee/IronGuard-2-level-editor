@@ -10,11 +10,11 @@ This is an unofficial project, not made by the makers of the game. It is publish
 the maker of the game, [Xlab Digital](https://xlabdigital.com/). That permission is for this editor; the game
 itself and everything in it stay theirs.
 
-![The editor with a level in 3D: platforms, build zones, roads and scenery can be moved](docs/screenshots/editor-move.jpg)
+![The editor with a level in 3D: platforms, build zones, roads and scenery can be moved](docs/screenshots/move-tab.jpg)
 
 | Making a random level | Editing the waves |
 |---|---|
-| ![The Create tab after making a random level with gates](docs/screenshots/editor-create.jpg) | ![The Waves tab with the groups of enemies per wave](docs/screenshots/editor-waves.jpg) |
+| ![The Create tab after making a random level with gates](docs/screenshots/create-tab.jpg) | ![The Waves tab with the groups of enemies per wave](docs/screenshots/waves-tab.jpg) |
 
 The screenshots show the editor with levels of the game loaded from the user's own copy.
 
