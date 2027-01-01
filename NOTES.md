@@ -776,3 +776,10 @@ spread them as evenly over the road as possible.
   a sign kept and none on the road; with Road unticked no light moves. A trial build (`--dry`) with moved lights
   and one turned 90 degrees passes. Not tested: other levels, corner places, and all of it on the headset.
 - The trial build of the 30-level set was stopped before it finished; 22 levels had built without errors.
+
+- Correction the same day, reported by the user with a picture: a building with a sign was "removed from the map"
+  because it was put behind the mountains. Loose scenery may be placed up to 4 cells outside the playing field;
+  for objects with a sign that is as good as gone. Now such an object only gets places inside the playing field
+  (`G.b`), in the random tries and in `scan()`, and not on high ground except as the very last resort.
+  Tested on level 1 with 12 numbers and all five road lengths: 48 moves of objects with a sign, none outside the
+  field, none on the road, none removed; no street light removed.
