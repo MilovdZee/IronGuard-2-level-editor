@@ -804,3 +804,13 @@ spread them as evenly over the road as possible.
 
 Asked by the user: the road length on the Create tab starts at "As long as now" (was "Medium"). Not tested in the
 browser; it is one `selected` in the list.
+
+## The ship over level 16 (2027-01-01)
+
+Reported by the user: in level 16 "a very huge plane in front of everything" in the tilted 3D view. It is the
+object `Ship` (group `LevelObjects`): 45 m long, hanging 52 to 65 m up, beside the map. Seen from above it is out
+of the way; in a tilted view it comes between the camera and the map.
+Now (`isSky` in `editor.html`): an object that belongs to no unit, is not terrain and has its lowest point above
+15 m counts as far backdrop: drawn and clickable only when "Far backdrop" is ticked. Only the editor's view
+changes; nothing in the game or in a build. In the levels loaded during the test only level 16 has such an object.
+Tested in the browser on level 16: at 8 view angles the ship is gone with the box off and back with it on.

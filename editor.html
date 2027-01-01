@@ -164,6 +164,9 @@ function syncCopies(l){const m=models[l];if(!m||!m.ready)return;if(m.nu===undefi
  for(const [k,c] of cs){const u0=m.units.findIndex(u=>u[0]==c.src);if(u0<0)continue;const ui=m.units.length;m.units.push([+k,c.n,c.f[0],c.f[1],c.f[2]]);
   for(let i=0;i<m.no;i++)if(m.objs[i][7]==u0){const v=m.objs[i].slice();v[7]=ui;v[2]=0;v[8]=+k;m.objs.push(v)}}
  if(scen&&scen.l==l&&scen.i>=m.objs.length)scen=null}
+// things that hang high in the sky (the ship over level 16, 52 m up and 45 m long) get in front of the map as soon as the view is
+// tilted (reported by the user). They count as far backdrop: only drawn when that box is ticked. High = lowest point above 15 m
+function isSky(m,o){if(o[9]!==undefined)return o[9];if(o[3]||o[7]>=0||/^Terrain/.test(o[0])||!m.pos)return o[9]=false;let lo=1e9;for(let t=o[4];t<o[4]+o[5];t++){const y=m.pos[m.idx[t]*3+1]*m.sc;if(y<lo)lo=y}return o[9]=lo>15}
 function setRot(o){if(o[8]===undefined&&o[7]>=0&&smods[lv]){const u=models[lv].units[o[7]],e=smods[lv][u[0]];if(e&&e.a){const t=e.a*Math.PI/180;gl.uniform2f(uni.uQ,Math.cos(t),Math.sin(t));gl.uniform3f(uni.uC,u[2],u[3],u[4]);return}}const c=o[8]!==undefined&&smods[lv]&&smods[lv][o[8]];if(c){const q=QT[(c.rot||0)&3];gl.uniform2f(uni.uQ,q[0],q[1]);gl.uniform3f(uni.uC,c.f[0],c.f[1],c.f[2])}else gl.uniform2f(uni.uQ,1,0)}
 const snapS=l=>JSON.stringify([smods[l]||null,sdel[l]||null]);
 function restoreS(l,j){const [a,b]=JSON.parse(j);if(a)smods[l]=a;else delete smods[l];if(b)sdel[l]=b;else delete sdel[l]}
@@ -251,7 +254,7 @@ function drawGL(){if(!gl)return;const r=svg.getBoundingClientRect(),dpr=window.d
  if(glc.width!=w||glc.height!=h){glc.width=w;glc.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!modelOn())return;
  const m=camUni(r);gl.uniform4f(uni.uT,0,0,0,0);const end=m.n0+(show.back?m.n1:0),un=o=>o[7]>=0&&m.units[o[7]],ofs=o=>{const u=un(o);return u?soff(lv,u[0]):null},dead=o=>{const u=un(o);return u&&gone(lv,u[0])};
  const F=floorOn()?floors[lv]:null,tr=F?(m.terr=m.terr||m.objs.filter(o=>/^Terrain/.test(o[0])&&!o[3])):[];
- const mv=m.objs.filter(o=>o[8]===undefined&&(ofs(o)||dead(o)||tr.includes(o))).sort((a,b)=>a[4]-b[4]);let at=0;
+ const mv=m.objs.filter(o=>o[8]===undefined&&(ofs(o)||dead(o)||tr.includes(o)||(!show.back&&isSky(m,o)))).sort((a,b)=>a[4]-b[4]);let at=0;
  for(const o of mv){if(o[4]>at)gl.drawElements(gl.TRIANGLES,o[4]-at,gl.UNSIGNED_INT,at*4);at=Math.max(at,o[4]+o[5])}if(end>at)gl.drawElements(gl.TRIANGLES,end-at,gl.UNSIGNED_INT,at*4);
  if(F){if(!F.tex){F.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,F.tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);F.dirty=true}
   gl.bindTexture(gl.TEXTURE_2D,F.tex);if(F.dirty){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,FRES,FRES,0,gl.RGBA,gl.UNSIGNED_BYTE,F.img);gl.generateMipmap(gl.TEXTURE_2D);F.dirty=false}
@@ -265,7 +268,7 @@ function drawGL(){if(!gl)return;const r=svg.getBoundingClientRect(),dpr=window.d
  for(const [id,first,cnt] of m.props){const it=item(lv,id);if(!it||hide[it.kind])continue;const p=drag&&drag.it&&drag.it.id==id?drag.p:pos(lv,it);gl.uniform3f(uni.uO,p[0],drag&&drag.it&&drag.it.id==id&&it.kind=='crate'&&drag.moved?GROUND:p[1],p[2]);gl.drawElements(gl.TRIANGLES,cnt,gl.UNSIGNED_INT,first*4)}
  gateGL(m);
  const so=scen&&scen.l==lv&&m.objs[scen.i];
- if(so){gl.depthFunc(gl.LEQUAL);const dr=o=>{if((o[3]&&!show.back)||dead(o))return;const d=ofs(o)||[0,0,0];setRot(o);gl.uniform3f(uni.uO,d[0],d[1],d[2]);gl.drawElements(gl.TRIANGLES,o[5],gl.UNSIGNED_INT,o[4]*4)},mine=o=>o===so||so[7]>=0&&o[7]==so[7];
+ if(so){gl.depthFunc(gl.LEQUAL);const dr=o=>{if(((o[3]||isSky(m,o))&&!show.back)||dead(o))return;const d=ofs(o)||[0,0,0];setRot(o);gl.uniform3f(uni.uO,d[0],d[1],d[2]);gl.drawElements(gl.TRIANGLES,o[5],gl.UNSIGNED_INT,o[4]*4)},mine=o=>o===so||so[7]>=0&&o[7]==so[7];
   if(so[2]){gl.uniform4f(uni.uT,.15,.5,1,.5);for(const o of m.objs)if(o[2]==so[2]&&!mine(o))dr(o)}
   gl.uniform4f(uni.uT,1,.5,.05,.75);for(const o of m.objs)if(mine(o))dr(o);gl.depthFunc(gl.LESS);gl.uniform2f(uni.uQ,1,0);gl.uniform3f(uni.uO,0,0,0)}
  gl.bindVertexArray(null)}
@@ -279,7 +282,7 @@ function pickAt(e){if(!modelOn())return null;const r=svg.getBoundingClientRect()
   gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tx,0);
   gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);pickFB={fb,w,h};gl.bindTexture(gl.TEXTURE_2D,null)}
  gl.bindFramebuffer(gl.FRAMEBUFFER,pickFB.fb);gl.viewport(0,0,w,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,1,1);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- const m=camUni(r);m.objs.forEach((o,i)=>{if(o[3]&&!show.back)return;const id=/^Terrain/.test(o[0])?0:i+1,u=o[7]>=0&&m.units[o[7]],d=u&&soff(lv,u[0])||[0,0,0];if((u&&gone(lv,u[0]))||(tab=='road'&&!isRoad(o,u)))return;setRot(o);gl.uniform3f(uni.uO,d[0],d[1],d[2]);gl.uniform4f(uni.uT,(id&255)/255,(id>>8)/255,0,2);gl.drawElements(gl.TRIANGLES,o[5],gl.UNSIGNED_INT,o[4]*4)});
+ const m=camUni(r);m.objs.forEach((o,i)=>{if((o[3]||isSky(m,o))&&!show.back)return;const id=/^Terrain/.test(o[0])?0:i+1,u=o[7]>=0&&m.units[o[7]],d=u&&soff(lv,u[0])||[0,0,0];if((u&&gone(lv,u[0]))||(tab=='road'&&!isRoad(o,u)))return;setRot(o);gl.uniform3f(uni.uO,d[0],d[1],d[2]);gl.uniform4f(uni.uT,(id&255)/255,(id>>8)/255,0,2);gl.drawElements(gl.TRIANGLES,o[5],gl.UNSIGNED_INT,o[4]*4)});
  const px=new Uint8Array(4);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.disable(gl.SCISSOR_TEST);gl.bindVertexArray(null);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  const id=px[0]+256*px[1];return id?{l:lv,i:id-1}:null}
 const signWs={};function signW(t){if(signWs[t]===undefined){const c=signW.c||(signW.c=document.createElement('canvas').getContext('2d'));c.font='700 100px '+getComputedStyle(svg).fontFamily;signWs[t]=c.measureText(t).width/1000}return signWs[t]}
