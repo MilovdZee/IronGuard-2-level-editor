@@ -62,8 +62,11 @@ def get_obb_mtp(dest):
 
 
 def find_adb():
-    a = shutil.which('adb') or (os.path.expanduser('~/bin/adb') if os.access(os.path.expanduser('~/bin/adb'), os.X_OK) else None)
-    if not a: die('adb not found. Put it in your PATH or in ~/bin.')
+    exe = 'adb.exe' if os.name == 'nt' else 'adb'
+    places = [shutil.which('adb'), os.path.join(os.path.expanduser('~'), 'bin', exe), os.path.join(HERE, 'platform-tools', exe)]
+    places += [os.path.join(os.environ[v], 'platform-tools', exe) for v in ('ANDROID_HOME', 'ANDROID_SDK_ROOT') if os.environ.get(v)]
+    a = next((p for p in places if p and os.path.isfile(p) and os.access(p, os.X_OK)), None)
+    if not a: die('adb not found. Put it in your PATH, in the folder bin in your home folder, or put the folder platform-tools next to this script.')
     if run([a, 'get-state']).stdout.strip() != 'device': die('no headset found over adb. Connect it by USB and allow USB debugging inside the headset.')
     return a
 
@@ -113,7 +116,7 @@ def unpack_apk(apk):
 
 
 # ---------------------------------------------------------------- the steps
-def tool(name, *args): return [sys.executable, '-I', os.path.join(TOOLS, name + '.py')] + [str(a) for a in args]
+def tool(name, *args): return [sys.executable, '-I', '-X', 'utf8', os.path.join(TOOLS, name + '.py')] + [str(a) for a in args]
 def per_level(name, *args): return [(f'level {n}', tool(name, n, *args)) for n in LEVELS]
 
 def steps():
@@ -149,10 +152,13 @@ def main():
         for k, label, _ in S: print(f'{k:8} {label}')
         return
     os.makedirs(os.path.join(WORK, 'ed'), exist_ok=True); os.makedirs(os.path.join(DATA, 'models'), exist_ok=True)
-    cfgf = os.path.join(WORK, 'config.json'); cfg = json.load(open(cfgf)) if os.path.exists(cfgf) else {}
+    cfgf = os.path.join(WORK, 'config.json'); cfg = json.load(open(cfgf, encoding='utf-8')) if os.path.exists(cfgf) else {}
     for k in ('obb', 'apk'):      # kept relative to this folder, so the folder also works from another mount point
         if cfg.get(k): cfg[k] = os.path.normpath(os.path.join(HERE, cfg[k]))
-    def save(): json.dump({k: (os.path.relpath(v, HERE) if k in ('obb', 'apk') else v) for k, v in cfg.items()}, open(cfgf, 'w'))
+    def rel(v):                   # with forward slashes on every system; a file on another drive keeps its full path
+        try: return os.path.relpath(v, HERE).replace(os.sep, '/')
+        except ValueError: return v
+    def save(): json.dump({k: (rel(v) if k in ('obb', 'apk') else v) for k, v in cfg.items()}, open(cfgf, 'w', encoding='utf-8'))
 
     # the game file
     obb = os.path.abspath(a.obb) if a.obb else cfg.get('obb') if cfg.get('obb') and os.path.exists(cfg['obb']) else os.path.join(GAME, OBB)
@@ -175,7 +181,7 @@ def main():
     only = set(a.only.split(',')) if a.only else None
     if only and only - {k for k, _, _ in S}: die('unknown step: ' + ', '.join(sorted(only - {k for k, _, _ in S})) + ' (see --list)')
     env = dict(os.environ, IG2_WORK=WORK, IG2_DATA=DATA, IG2_OBB=obb, PYTHONDONTWRITEBYTECODE='1')
-    todo = [s for s in S if not only or s[0] in only]; t0 = time.time(); log = open(os.path.join(WORK, 'setup.log'), 'a')
+    todo = [s for s in S if not only or s[0] in only]; t0 = time.time(); log = open(os.path.join(WORK, 'setup.log'), 'a', encoding='utf-8')
     for i, (key, label, jobs) in enumerate(todo, 1):
         t1 = time.time()
         for j, (what, cmd) in enumerate(jobs, 1):

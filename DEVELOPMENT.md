@@ -14,7 +14,7 @@ The chain is:
 1. `setup.py` reads the user's own game files and writes what the editor needs into `data/`.
 2. `editor.html` shows a level and records what the user changes. "Save" downloads a small changes file (JSON).
 3. `build.py` applies a changes file to a copy of the OBB and writes `builds/<name>/main.811...obb`.
-4. `action.sh upload` puts that file on the headset; `action.sh restore` puts the original back.
+4. `action.py upload` puts that file on the headset; `action.py restore` puts the original back.
 
 Why it is built this way (details and dates in `NOTES.md`):
 
@@ -159,7 +159,7 @@ There are no automatic tests in the repository. What was done for every change, 
   therefore imported as `IGW`, `IGROOT`, ...
 - Low stones (22 cm) were invisible to a planner that only looked above 25 cm; stones now count from 6 cm.
 - The green, red and mint stones are not scenery but game objects that block a build zone until blasted.
-- Overwriting an existing file over MTP fails on the headset and can leave an empty file; `action.sh --mtp`
+- Overwriting an existing file over MTP fails on the headset and can leave an empty file; `action.py --mtp`
   sends under a temporary name and renames.
 - The storage name of the headset over MTP is in the headset's language: never put it in code.
 - A script that sees "level 4" in a file name is looking at game level 1.

@@ -176,7 +176,7 @@ footer p{margin:0 0 8px;max-width:820px}
     <ul class="need">
       <li>A Meta Quest 3 with IronGuard 2 installed (version 811)</li>
       <li>Developer mode on the headset, and <code>adb</code> on your computer</li>
-      <li>Linux with Python 3 and a browser; nothing else to install</li>
+      <li>A computer with Python 3 and a browser. Made on Linux; Mac and Windows should work but are not tried yet</li>
     </ul>
     <div class="two" style="align-items:start">
       <div>
@@ -184,12 +184,12 @@ footer p{margin:0 0 8px;max-width:820px}
         <pre><code>git clone https://github.com/MilovdZee/IronGuard-2-level-editor.git
 cd IronGuard-2-level-editor</code></pre>
         <p><strong>2. Run the setup once</strong> (about 15 minutes, headset connected by USB)</p>
-        <pre><code>./action.sh setup</code></pre>
+        <pre><code>python3 action.py setup</code></pre>
         <p><strong>3. Open the editor</strong>: the file <code>editor.html</code>, in your browser. Change a level and save.</p>
         <p><strong>4. Build and upload</strong></p>
-        <pre><code>./action.sh both</code></pre>
+        <pre><code>python3 action.py both</code></pre>
         <p>Want the original game back?</p>
-        <pre><code>./action.sh restore</code></pre>
+        <pre><code>python3 action.py restore</code></pre>
       </div>
       <div>
         <div class="note"><strong>New to developer mode?</strong> It is free and switched on from the Meta Horizon phone app.

@@ -11,7 +11,7 @@ OBBNAME = 'main.811.com.XlabDigital.IronGuard2.obb'
 def _obb():
     p = os.environ.get('IG2_OBB'); c = os.path.join(W, 'config.json')
     if not p and os.path.exists(c):
-        with open(c) as h: p = json.load(h).get('obb')
+        with open(c, encoding='utf-8') as h: p = json.load(h).get('obb')
         if p: p = os.path.normpath(os.path.join(ROOT, p))
     return p or os.path.join(ROOT, 'game', OBBNAME)
 OBB = _obb()

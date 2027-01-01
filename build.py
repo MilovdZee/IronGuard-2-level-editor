@@ -15,7 +15,7 @@ def _src():
     """The original game file: IG2_OBB, else the place setup.py noted in work/config.json, else game/."""
     p = os.environ.get('IG2_OBB'); c = os.path.join(HERE, 'work', 'config.json')
     if not p and os.path.exists(c):
-        with open(c) as h: p = json.load(h).get('obb')
+        with open(c, encoding='utf-8') as h: p = json.load(h).get('obb')
         if p: p = os.path.normpath(os.path.join(HERE, p))
     return p or os.path.join(HERE, 'game', OBB)
 SRC = _src()
@@ -931,7 +931,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('changes'); ap.add_argument('--name'); ap.add_argument('--check', action='store_true'); ap.add_argument('--dry', action='store_true', help='work everything out but write no game file')
     a = ap.parse_args()
-    ch = json.load(open(a.changes))
+    ch = json.load(open(a.changes, encoding='utf-8'))
     name = re.sub(r'[^A-Za-z0-9_-]+', '_', a.name or ch.get('name') or 'map_edit').strip('_') or 'map_edit'
     outdir = os.path.join(MODS, name); out = os.path.join(outdir, OBB)
     assert os.path.commonpath([os.path.realpath(outdir), os.path.realpath(MODS)]) == os.path.realpath(MODS)
@@ -1046,7 +1046,7 @@ def main():
             pr.finish()
             print('all', len(z.infolist()), 'entries read back correctly')
     os.replace(tmp, out)
-    json.dump(ch, open(os.path.join(outdir, 'changes.json'), 'w'), indent=1)
+    json.dump(ch, open(os.path.join(outdir, 'changes.json'), 'w', encoding='utf-8'), indent=1)
     print(f"\nBuilt {out}\n{os.path.getsize(out):,} bytes (original {os.path.getsize(SRC):,}); {len(repl)} entries replaced.")
     print(f"\nTo install:\n  adb push '{out}' /sdcard/Android/obb/com.XlabDigital.IronGuard2/")
 

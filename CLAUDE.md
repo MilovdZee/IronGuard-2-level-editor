@@ -52,7 +52,8 @@ any file of this repository. Use relative paths and placeholders.
   shows the steps, `--only` runs some again). In-between files go to `work/`, results to `data/`.
 - `tools/cfg.py`: all paths. Every reader imports its paths from there; no reader has a fixed path.
 - `build.py`: makes a changed game file from a changes file saved by the editor (`--dry` writes nothing).
-- `action.sh`: setup, build, upload, restore, download. adb by default, `--mtp` for file transfer.
+- `action.py`: setup, build, upload, restore, download. adb by default, `--mtp` for file transfer (Linux only).
+  Plain Python so it also runs on Mac and Windows: no shell commands, paths with `os.path`, text files as UTF-8.
 - Python: standard library only. No packages, no network access.
 
 ## How to work

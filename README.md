@@ -61,7 +61,8 @@ Do not share them: they belong to the makers of the game.
 
 - A Meta Quest 3 with IronGuard 2 installed, version 811 (`main.811.com.XlabDigital.IronGuard2.obb`).
 - Developer mode on the headset (see below) and `adb` on your computer (in your PATH or in `~/bin`).
-- Linux with Python 3 (no extra packages) and a browser.
+- A computer with Python 3.8 or newer (no extra packages) and a browser. Made and used on Linux. The scripts are
+  written to run on Mac and Windows too, but nobody has tried that yet.
 
 ## Switching on developer mode
 
@@ -92,8 +93,10 @@ Switch on developer mode and connect the headset by USB (see above). The game fi
 the original one, not a changed one. Then run:
 
 ```bash
-./action.sh setup
+python3 action.py setup
 ```
+
+On Windows, type `python` where this page says `python3`.
 
 (the same as `python3 setup.py`; options such as `--obb FILE` can follow it)
 
@@ -118,7 +121,7 @@ This is what a setup run looks like (here the two files were already downloaded;
 the downloads):
 
 ```text
-$ ./action.sh setup
+$ python3 action.py setup
 Game file: game/main.811.com.XlabDigital.IronGuard2.obb
 [1/17] Waves and balance: done in 1 s
 [2/17] Things in each level: done in 80 s
@@ -156,10 +159,10 @@ Folders made by setup, all kept out of git:
 2. Build a game file from it and send it to the headset:
 
 ```bash
-./action.sh both
+python3 action.py both
 ```
 
-`action.sh` commands:
+`action.py` commands:
 
 | Command | What it does |
 |---|---|
@@ -184,13 +187,13 @@ The original game file is never changed: a build is always a new file in `builds
 - `editor.html`: the editor (one page, no server needed)
 - `setup.py`: makes the editor's data from your copy of the game
 - `build.py`: makes a changed game file from a saved edit
-- `action.sh`: build, upload, restore
+- `action.py`: setup, build, upload, restore
 - `tools/`: the readers that `setup.py` runs
 - `astc.py`: reads and writes the game's texture format
 
 ## Use at your own risk
 
-Keep a copy of your original game file. A changed game file can make the game fail to start; `action.sh restore`
+Keep a copy of your original game file. A changed game file can make the game fail to start; `python3 action.py restore`
 puts the original back.
 
 ## Licence

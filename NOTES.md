@@ -682,3 +682,19 @@ Two different things are called stones:
 - "Version 3" without "or any later version", and the remark that the licence does not cover the game or what
   the screenshots show of it, are Claude's wording; the user has not confirmed them. No licence headers were
   added to the source files.
+
+## action.py replaces action.sh (2027-01-01)
+
+- Asked by the user, so the project also works on Mac and Windows: the bash script `action.sh` is gone and
+  `action.py` does the same, with the same commands and messages. Older entries in this file that say
+  `action.sh` mean that shell script.
+- What changed for other systems: adb is also looked for as `adb.exe`, in a `platform-tools` folder next to the
+  script and in `ANDROID_HOME`; the Downloads folder comes from the home folder; `action.py` starts `setup.py`
+  and `build.py` with `-X utf8`, and `setup.py` starts its tools that way, so text files are UTF-8 on Windows
+  too; `setup.py` and `build.py` name UTF-8 for their own files; the paths in `work/config.json` are written
+  with forward slashes, and a game file on another drive keeps its full path.
+- `--mtp` (file transfer through `gio`) stays Linux only and says so.
+- Tested on Linux with a stand-in adb and a stand-in build: help, list, setup, build (also a failing and a
+  missing one), upload (newest, by name, unknown name), both, restore, download with the comparison, and
+  `--mtp` without a device. In the real folder: `list`, `setup --list` and finding the original game file.
+- Not tested: a real build and upload through `action.py` with the headset, and anything on Mac or Windows.
