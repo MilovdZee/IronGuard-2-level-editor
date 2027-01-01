@@ -967,12 +967,13 @@ function genWaves(l,rnd,diff){const O=LEVELS[l].waves.streams,keep=wkeep(l),nW=M
  if(ws.length>1){const w1=ws[0],mn=Math.min(...ws.slice(1).map(wsum));for(let i=0;i<300&&wsum(w1)>=mn;i++){const s=out.filter(s=>s[1]==w1&&!s[4]&&s[7]>1).sort((a,b)=>b[7]*(b[8]+b[9])-a[7]*(a[8]+a[9]))[0];if(!s)break;s[7]--}
   const ot=out.filter(s=>s[1]==w1&&!s[4]&&!LONER.test(s[2]));for(const s of out)if(s[1]==w1&&!s[4]&&LONER.test(s[2])&&ot.length&&!ot.some(o=>s[5]>=o[5]&&s[5]<=o[5]+o[6]*(o[7]-1)))s[5]=ot[0][5]}
  // corruptors also stop coming when the last enemy that walks to the base has come in (asked by the user: else the air stays full of
- // corruptors long after the others are gone). The group starts earlier if needed, then comes in faster (not under 1 s apart), and
+ // corruptors long after the others are gone). The group starts earlier if needed, then comes in faster (never under 3 s apart: set by the user), and
  // only when that is not enough it gets smaller
+ for(const s of out)if(!s[4]&&LONER.test(s[2])&&!keep.has(s[0])&&s[7]>1&&s[6]<3000)s[6]=3000;
  for(let w=1;w<=nW;w++){const ot=out.filter(s=>s[1]==w&&!s[4]&&!LONER.test(s[2]));if(!ot.length)continue;const T0=Math.min(...ot.map(o=>o[5])),T1=Math.max(...ot.map(o=>o[5]+o[6]*(o[7]-1)));
   for(const s of out){if(s[1]!=w||s[4]||!LONER.test(s[2])||keep.has(s[0]))continue;if(s[5]+s[6]*(s[7]-1)<=T1)continue;
    const need=()=>s[6]*(s[7]-1);if(s[5]+need()>T1)s[5]=Math.max(T0,Math.floor((T1-need())/500)*500);if(s[5]>T1)s[5]=T0;
-   if(s[7]>1&&s[5]+need()>T1)s[6]=Math.max(1000,Math.floor((T1-s[5])/(s[7]-1)/100)*100);
+   if(s[7]>1&&s[5]+need()>T1)s[6]=Math.max(3000,Math.floor((T1-s[5])/(s[7]-1)/100)*100);
    if(s[7]>1&&s[5]+need()>T1)s[7]=Math.max(1,Math.floor((T1-s[5])/s[6])+1)}}
  return out.sort((a,b)=>a[1]-b[1])}
 // one undo step for everything a design changes

@@ -888,3 +888,7 @@ while others come in.
 - Tested in the browser: 600 generated wave sets over 30 levels, 699 corruptor groups: none ends after the last
   walker, none starts before the first, none alone. 323 of them now come in less than 3 s apart; 6 shrank to one
   corruptor. Not tested in the game: whether corruptors that close together are too hard.
+- Set by the user the same day: corruptors come in at least 3 seconds apart (was 1 s in the first version, which
+  was Claude's guess). Every generated corruptor group has a period of 3 s or more; a group that then runs past
+  the last walker gets smaller. Same test again (600 sets, 699 groups): none late, none early, none alone,
+  smallest period 3 s; the corruptors in all sets together went from 16112 to 13185 (18% fewer).
