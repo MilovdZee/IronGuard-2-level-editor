@@ -854,3 +854,25 @@ never be hard stops in roads" (seen on level 19) and "If there was a crossing I 
 
 Asked by the user: two buttons beside the level selector (`lprev`, `lnext`). They do the same as choosing a level
 in the list and stop at the first and last level. Tested in the browser.
+
+## Every base connected, and a correction on crossings (2027-01-01)
+
+Asked by the user: "Make sure every base is connected when randomly generating a level" (the level number was left
+out of the message; taken to be level 23: three bases, one spawn point).
+- `ginfo` no longer drops the entrances of the other bases. `genRoad`: after the roads from the spawn points, every
+  base still without a road gets a branch (`paths.spurs`): from one of its entrances to the side of a straight
+  piece of road. No branch possible = the layout is thrown away. `roadMasks` accepts a side road that ends on a
+  base entrance; branch cells do not count as "never walked" (`paths.dead`); `makeLevel` counts them as road.
+- Correction: the check of 2027-01-01 on levels 13, 14, 17 and 29 was made without the scenery loaded
+  (`loadModel` alone; `gscen` needs `syncCopies(l)` first, else it is null and `gateUnits` finds no gates). With
+  it loaded these levels have gates, and the crossing side road was skipped for levels with gates, so they got no
+  crossing. Fixed: the crossing side road is now laid before the gates are planned and is kept in `paths.spurs`;
+  the second road prefers to join the first so that there is a junction to build it from; a layout with a
+  crossing wins over one with better gate places (score +1000).
+- For tests in the page: always `syncCopies(l)` after `loadModel(l)` and check `gscen(l)` is not null.
+- Tested in the browser with the scenery loaded: level 23, 8 numbers: 3 of 3 bases every time, gates 6 of 6 useful
+  in 6 tries, 5 and 2 in the others; level 23 made in full once and looked at. Crossing: 13: 8 of 8, 14: 6 of 6,
+  17: 6 of 6, 29: 7 of 8, 19 and 24: always. On 13 the gates were all useful in 4 of 8 tries (2 or 3 of 4 in the
+  others). Levels 1 and 16 as before. Some tries take 2 to 4 seconds.
+  Not tested: a build of these levels, and where the enemies walk in the game (whether they use the branches to
+  the other bases of level 23 is unknown).
