@@ -21,6 +21,8 @@ The game belongs to its makers. This repository holds only code and text.
   enemies, as the code needs them to find things, are fine; tables of values are not.
 - Before every commit, look at `git status` and the diff: no file from those folders, no long lists of numbers,
   no encoded blobs.
+- One exception, asked for by the user: screenshots of the editor for the README, in `docs/screenshots/`. They
+  show the editor at work, a few at most, as JPEG at screen size. No other pictures, and never raw game pictures.
 - If a feature seems to need shipped game data: stop, explain why, and ask the user.
 
 ## HARD RULE 2: the original game files are read-only

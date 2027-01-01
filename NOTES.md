@@ -638,3 +638,11 @@ Two different things are called stones:
   investigation scripts. Nothing may depend on a memory of earlier sessions or on files outside the repository.
 - Checked: a copy of the repository without `game/`, `work/`, `data/` and `builds/` is 48 files, 556 KB, with
   no private details and no game data in it.
+
+## Screenshots in the README (2027-01-01)
+
+- Asked by the user: a couple of screenshots in the README. Three were added in `docs/screenshots/` (Move tab
+  with level 1, Create tab with a random level 17, Waves tab). They show levels of the game as the editor draws
+  them, so they are the one exception to "nothing from the game in git" (see `CLAUDE.md`).
+- How they were made, without any extra program: in the browser console, the page is copied into an SVG
+  `foreignObject` (the 3D canvas replaced by its picture), drawn on a canvas and saved as JPEG.

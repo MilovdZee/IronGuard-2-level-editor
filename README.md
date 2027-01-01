@@ -6,6 +6,14 @@ floor, light and waves. It can also make random levels.
 
 Not made by, or connected to, the makers of the game.
 
+![The editor with a level in 3D: platforms, build zones, roads and scenery can be moved](docs/screenshots/editor-move.jpg)
+
+| Making a random level | Editing the waves |
+|---|---|
+| ![The Create tab after making a random level with gates](docs/screenshots/editor-create.jpg) | ![The Waves tab with the groups of enemies per wave](docs/screenshots/editor-waves.jpg) |
+
+The screenshots show the editor with levels of the game loaded from the user's own copy.
+
 ## No game data in this project
 
 This project holds only code. It contains nothing from the game: no levels, models, pictures or numbers.
