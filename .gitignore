@@ -1,0 +1,9 @@
+# everything made from the game itself stays on your own computer
+/game/
+/work/
+/data/
+/builds/
+*.obb
+*.apk
+__pycache__/
+*.pyc

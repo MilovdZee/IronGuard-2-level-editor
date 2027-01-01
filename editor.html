@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>IronGuard 2 level editor</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f3f5f7;--panel:#fff;--fg:#1c2530;--mute:#66727f;--line:#d5dbe1;--accent:#1f6fd1;--map:#e6ebef;--grid:#d4dbe2;--road:#8d99a6;--roadl:#5f6b77;--route:#fff;--scen:#a9b4bd;--scen0:#c3cbd2;--scen2:#7d8a96;--scenl:#66727f;--zone:#2f8f4e;--plat:#2e8b4a;--crate:#e0a800;--cratel:#7a5c00;--spawn:#d64545;--base:#1f6fd1;--player:#7a3fc4;--warn:#b25a00;--warnbg:#fff4e0;--chg:#e2572b}
+@media(prefers-color-scheme:dark){:root{--bg:#14181d;--panel:#1d232a;--fg:#e6eaee;--mute:#95a1ad;--line:#333c46;--accent:#5aa2ff;--map:#222a32;--grid:#2c353f;--road:#5d6a77;--roadl:#8493a2;--route:#dfe6ec;--scen:#4a5763;--scen0:#38424c;--scen2:#6a7a89;--scenl:#8795a3;--zone:#56c27a;--plat:#3fae62;--crate:#f0bd2b;--cratel:#fff0b8;--spawn:#ef6a6a;--base:#5aa2ff;--player:#b184f0;--warn:#ffb866;--warnbg:#3a2c14;--chg:#ff8a5c}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:14px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--fg);display:grid;grid-template-rows:auto 1fr;grid-template-columns:1fr var(--side,520px)}
+#grip{position:fixed;width:9px;margin-left:-4px;cursor:col-resize;z-index:6;touch-action:none}#grip:hover,#grip.on{background:rgba(90,160,255,.45)}
+.wv{border:1px solid var(--line);border-radius:6px;padding:6px;margin:8px 0}.wh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wb{margin-left:auto;display:flex;gap:4px}.wv table{width:100%;border-collapse:collapse;margin:4px 0}.wv th{font-size:11px;font-weight:400;color:var(--mute);text-align:left;padding:0 2px;white-space:nowrap}.wv td{padding:1px}.wv td input,.wv td select{width:100%;min-width:34px;padding:2px 2px;box-sizing:border-box}.wv td select[data-f="2"]{min-width:92px}.wv td select[data-f="3"]{min-width:82px}.wv td button{padding:2px 5px}.wv{overflow-x:auto}
+.gchk label{display:inline-block;margin:0 12px 6px 0;color:inherit}
+textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px}button.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.we{display:flex;align-items:center;gap:3px}.we img{width:28px;height:28px;flex:none;object-fit:contain}.wv td input{-moz-appearance:textfield;appearance:textfield}.wv td input::-webkit-inner-spin-button{display:none}aside.wtab #selh,aside.wtab #selbox{display:none}#elist{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:6px}.en{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12px;line-height:1.3}.en img,.en i{width:70px;height:70px;object-fit:contain;flex:none;border-radius:4px}.en i{display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);color:var(--mute);font-style:normal;font-size:10px;text-align:center}.en b{font-size:13px}.wv button{padding:2px 7px}
+header{grid-column:1/3;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0 8px 0 0}
+label{color:var(--mute)}select,input,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}button.main{background:var(--accent);color:#fff;border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}
+.sp{flex:1}
+#mapwrap{position:relative;overflow:hidden;min-height:0;background:var(--map)}
+#gl{position:absolute;left:0;top:0;width:100%;height:100%}
+svg{position:relative;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.m3 .road{fill:none;stroke-opacity:.3}.m3 .grid{opacity:.25}.m3 .k-platform .s{fill-opacity:.25;stroke:var(--plat);stroke-width:.03}.m3 .k-crate .s{fill-opacity:.3}.m3 .k-zone .s{stroke:#12924a;stroke-width:.075}.m3 .link{stroke:#fff;opacity:1}.m3 .axis{opacity:.2}
+#coords{position:absolute;left:10px;bottom:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--mute);font-variant-numeric:tabular-nums}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:12px;min-height:0}
+#tabs{display:flex;gap:6px;margin-bottom:4px}#fmat{display:grid;grid-template-columns:1fr 1fr;gap:6px}#fmat button{display:flex;gap:8px;align-items:center;text-align:left;padding:4px 6px}#fmat i{width:22px;height:22px;border-radius:4px;flex:none;border:1px solid #0006}#fmat i.er{background:repeating-linear-gradient(45deg,#888 0 4px,#bbb 4px 8px)}#fmat button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}#tabs button{flex:1;padding:6px 4px}#tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}#tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}#tiles button{display:flex;gap:8px;align-items:center;text-align:left;padding:4px}#tiles svg rect{fill:var(--road);stroke:var(--roadl);stroke-width:.03}#tiles svg circle{fill:var(--route)}#tiles small{color:var(--mute)}.anode{fill:var(--chg);stroke:none;pointer-events:none}
+aside h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:16px 0 6px}aside h2:first-child{margin-top:0}
+.row{display:flex;gap:8px;align-items:center;margin:4px 0}.row label{width:64px}.row input{width:90px}
+.note{color:var(--mute);font-size:13px}.warn{background:var(--warnbg);color:var(--warn);border-radius:6px;padding:6px 8px;margin:6px 0;font-size:13px}
+ul{list-style:none;margin:0;padding:0}li.c{display:flex;gap:6px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}li.c span{flex:1}li.c button{padding:0 6px}
+.lg{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:13px}.lg i{width:14px;height:14px;display:block;border-radius:3px}
+.grid{stroke:var(--grid);stroke-width:.02}.axis{stroke:var(--mute);stroke-width:.03;opacity:.5}
+.road{fill:var(--road);stroke:var(--roadl);stroke-width:.03}.link{stroke:var(--route);stroke-width:.035;stroke-linecap:round;opacity:.85}.k-node .s{fill:var(--route);stroke:var(--roadl);stroke-width:.015}.k-node.chg .s{fill:var(--chg);stroke:none}.k-node.sel .s{fill:var(--accent);stroke:none}#selrect{fill:var(--accent);fill-opacity:.12;stroke:var(--accent);stroke-width:.03;stroke-dasharray:.1 .08}.scen{stroke:var(--scenl);stroke-width:.02;stroke-linejoin:round}.sc0{fill:var(--scen0);fill-opacity:.55}.sc1{fill:var(--scen);fill-opacity:.75}.sc2{fill:var(--scen2);fill-opacity:.8}.back{fill:var(--scen);fill-opacity:.15;stroke:var(--scenl);stroke-width:.03;stroke-dasharray:.15 .1}
+.it.mov{cursor:move}.hit{fill:transparent}
+.k-zone .s{fill:none;stroke:var(--zone);stroke-width:.05}.k-platform .s{fill:var(--plat)}.k-crate .s{fill:var(--crate);stroke:var(--cratel);stroke-width:.03}
+.k-decor .s{fill:#063a4a;fill-opacity:.8;stroke:#2fd6f7;stroke-width:.035}.k-decor.sel .s{stroke:var(--accent);stroke-width:.06}.it.k-decor text{font-size:.1px;fill:#d9f8ff;text-anchor:middle;font-weight:700;pointer-events:none}.k-decor .stem{stroke:#19c3e6;stroke-width:.025;opacity:.8}.k-decor .foot{fill:#19c3e6}.k-decor .smoke{fill:#9aa4ad;fill-opacity:.55;stroke:#6d7780}.k-decor .blink{fill:#ffd23c;fill-opacity:.9;stroke:#b98a00}
+.m3 .gate rect{fill-opacity:.1;stroke-opacity:.9}.m3 .gate circle{display:none}.gate{cursor:move}.gate.sel rect{stroke:var(--accent);stroke-width:.07;stroke-opacity:1}.gate rect{fill:#e5484d;fill-opacity:.6;stroke:#ffb0b0;stroke-width:.04}.gate circle{fill:#7a1418;stroke:#ffb0b0;stroke-width:.03}
+.k-spawn .s{fill:var(--spawn)}.k-base .s{fill:var(--base)}.k-player .s{fill:var(--player)}
+.it text{font-size:.3px;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none;font-weight:700}
+.it.chg .s{stroke:var(--chg);stroke-width:.07}.it.sel .ring{stroke:var(--accent)}
+.ring{fill:none;stroke:transparent;stroke-width:.06;stroke-dasharray:.12 .08}
+.ghost{fill:none;stroke:var(--chg);stroke-width:.03;stroke-dasharray:.08 .08}.gline{stroke:var(--chg);stroke-width:.03;stroke-dasharray:.08 .08}
+.lbl{paint-order:stroke;stroke:var(--map);stroke-width:.07px;font-size:.32px;fill:var(--fg);text-anchor:middle;font-weight:700;pointer-events:none}
+</style></head><body>
+<header>
+ <h1>IronGuard 2 level editor</h1>
+ <label>Level <select id="level"></select></label>
+ <label>Snap <select id="snap"><option value="auto">Automatic</option><option value="1">1 m</option><option value="0.5">0.5 m</option><option value="0.1">0.1 m</option><option value="0">Off</option></select></label>
+ <button id="undo">Undo</button><button id="fit">Fit map</button>
+ <span><button id="rotl" title="Rotate left (Q)">&#x27F2;</button> <button id="rotr" title="Rotate right (E)">&#x27F3;</button> <button id="tilt" title="Switch between the tilted 3D view and the flat map"></button></span>
+ <span class="sp"></span>
+ <label>Name <input id="name" value="my_map_edit" size="16"></label>
+ <button id="load">Open changes file</button><input type="file" id="file" accept=".json" hidden>
+ <button id="save" class="main">Save changes file</button>
+</header>
+<div id="mapwrap"><canvas id="gl"></canvas><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg><div id="coords"></div></div>
+<div id="grip" title="Drag to make this column wider or narrower"></div>
+<aside>
+ <div id="tabs"><button data-t="move">Move</button><button data-t="road">Roads</button><button data-t="area">Areas</button><button data-t="floor">Floor</button><button data-t="light">Light</button><button data-t="wave">Waves</button><button data-t="make">Create</button><button data-t="chg" title="The list of everything you changed">Changes <span id="nchg"></span></button></div>
+ <h2 id="selh">Selected</h2><div id="selbox" class="note">Click a platform, build zone, hidden crate or the player start, then drag it. Arrow keys move it one step.</div>
+ <div id="warns"></div>
+ <div class="tab" data-t="move"><h2>This level</h2><label style="color:inherit"><input type="checkbox" id="fixed"> Platforms start where this map shows them</label>
+ <div class="note">The game normally puts the platforms on random build zones when a level starts, so their place on the map is ignored. Tick this to switch that off for this level. It is ticked automatically when you move a platform.</div>
+ <div class="note" style="margin-top:6px"><b>Routes:</b> ground enemies walk from route point to route point along the links. Move points to change where they walk. Hold Shift and drag over the map to select several points, then drag one of them to move all. The road you see in the game does not move with them.</div>
+ </div><div class="tab" data-t="road"><h2>Add a road tile</h2><div id="tiles"></div>
+  <h2>Gates</h2><div class="note">A gate (road blocker) closes the road where it stands. "Add a gate" puts one in the middle of the view; then drag it, or click it to move and turn it like any other gate. Turn it so that the bar lies across the road. In the 3D view you see its real model inside a red outline; in the flat map without models it is a red bar. Works in every level, also in levels that have no gates of their own.</div><div class="row"><button id="gadd">Add a gate</button></div><div id="gates"></div>
+ <div class="note">Click a tile type to add one in the middle of the view; it is selected right away. Drag it into place (it moves in steps of 1 m), turn it with <b>Turn</b>, remove it with <b>Delete</b>. Click an existing road tile to move or delete it. Only the tile types this level has are offered.</div>
+ <div class="note" style="margin-top:6px"><b>Route points follow the tiles:</b> every tile carries its own points along its centre line. When a tile is added, moved, turned or deleted its points go with it, and points closer than 25 cm are linked, as the game does. The road area follows too: the cells under a tile go with it.</div>
+ </div><div class="tab" data-t="area"><h2>Paint areas</h2><div class="row" style="flex-wrap:wrap"><select id="parea"><option value="">Off</option><option value="aroad">Road area</option><option value="ahero">Hero area</option><option value="aair">Air area</option></select><select id="pval"><option value="1">Open cells</option><option value="0">Close cells</option></select><select id="psize" title="Brush size"><option value="1">1 cell</option><option value="3" selected>3 cells</option><option value="5">5 cells</option><option value="9">9 cells</option><option value="15">15 cells</option></select></div>
+ <div class="note">Pick an area, then drag over the map to open or close its cells. Opened cells show green, closed cells red. While painting is on, objects cannot be selected; set it to Off again to move things. Not tested on the headset yet.</div>
+ </div>
+ <div class="tab" data-t="floor"><h2>Paint the floor</h2><div id="fmat"></div><div class="row" style="margin-top:6px"><label>Brush</label><select id="fsize"><option value=".15">15 cm</option><option value=".3">30 cm</option><option value=".6" selected>60 cm</option><option value="1.2">1.2 m</option><option value="2.5">2.5 m</option></select><select id="fedge"><option value="soft" selected>Soft edge</option><option value="hard">Hard edge</option></select></div>
+ <div class="note">The floor of a level is a mix of up to four ground materials. Pick one and drag over the map to lay it down. With <b>Soft edge</b> the paint fades into the ground around it over the outer part of the brush; with <b>Hard edge</b> the whole brush is fully the picked material. <b>Original floor</b> wipes your paint off again. Only the materials this level has are offered. The map shows the materials with the game's own pictures; <b>Floor patterns</b> under Show switches to plain colours, which makes it easier to see which material lies where. While this tab is open, objects cannot be selected.</div>
+ </div>
+ <div class="tab" data-t="make"><h2>Make this level anew</h2>
+  <div class="gchk"><label><input type="checkbox" id="groad" checked> Road</label><label><input type="checkbox" id="gzone" checked> Build zones and platforms</label><label><input type="checkbox" id="gcrate" checked> Hidden crates</label><label><input type="checkbox" id="gscen" checked> Scenery</label><label><input type="checkbox" id="gfloor" checked> Floor</label><label><input type="checkbox" id="gwave" checked> Waves</label></div>
+  <div class="row"><label style="width:auto">Road</label><select id="glen"><option value="0">Short</option><option value="1" selected>Medium</option><option value="2">As long as now</option><option value="3">Longer</option><option value="4">Very long</option></select>
+   <label style="width:auto;margin-left:10px">Waves</label><select id="gdiff"><option value="0.7">Easier</option><option value="1" selected>As hard as now</option><option value="1.4">Harder</option><option value="2">Much harder</option></select></div>
+  <div class="row"><button id="grand" class="pri">Randomize</button><label style="width:auto;margin-left:10px">Number</label><input type="number" id="gseed" style="width:100px"><button id="gagain" title="Make the level that belongs to this number again">Make from number</button></div>
+  <div id="gmsg" class="note" style="margin:6px 0;min-height:18px"></div>
+  <div class="note">Every level made has a number; the same number gives the same level again. A new level replaces the ticked parts of this level, also what you changed in them by hand. The spawn points, the base and the number of waves stay as they are. A road longer than the level had makes the route file of the game larger. Not tested on the headset yet.</div>
+  <h2>Ask an AI</h2>
+  <div class="note">Say what you want, copy the question into any AI chat, and paste its answer back here.</div>
+  <textarea id="gwish" rows="3" placeholder="For example: one long road that winds around the middle, easy start, very hard last wave" style="width:100%;box-sizing:border-box"></textarea>
+  <div class="row"><button id="gask">Copy the question</button></div>
+  <textarea id="gq" rows="5" readonly style="width:100%;box-sizing:border-box;display:none;font-size:11px"></textarea>
+  <textarea id="gans" rows="5" placeholder="Paste the answer of the AI here" style="width:100%;box-sizing:border-box;margin-top:6px"></textarea>
+  <div class="row"><button id="guse">Use the answer</button></div>
+ </div>
+ <div class="tab" data-t="wave"><h2>Waves of this level</h2><div class="row"><label style="width:auto">Starting money</label><input type="number" id="wmoney" min="0" max="9999999" step="10" style="width:110px"></div>
+  <div id="wsum" class="note"></div><div id="wlist"></div><button id="wadd">Add a wave (copy of the last one)</button>
+  <h2>Enemies</h2><div id="elist"></div><div class="note" style="margin-top:4px">Health, shield and speed are the game's own figures; money is what the game usually pays for one. Carriers bring other groups along. The pictures are drawn from the game's own 3D models, in their real colours.</div>
+  <div class="note" style="margin-top:8px">Each line is a group of the same enemy. <b>Comes from</b>: the spawn point (the numbers on the map), or a carrier (<code>#number name</code>, such as a Dropship or Pyramid) that brings the group along. <b>Start</b>: seconds after the wave begins. <b>Every</b>: seconds between two enemies of the group. <b>Count</b>: how many. <b>Money</b>: what you get for each one. Picking another enemy fills in its usual health, shield and money. The meaning of Start and Every is read from the numbers, not confirmed. Edited waves work on the headset; adding or deleting whole waves is not tested there yet.</div>
+ </div>
+ <div class="tab" data-t="light"><h2>Light and shadows</h2>
+  <div class="row"><label>Tool</label><select id="ltool"><option value="dark">Darken: add shadow</option><option value="light">Lighten: take shadow away</option><option value="col">Coloured light</option><option value="move">Move a patch</option><option value="orig">Original light</option></select></div>
+  <div class="row" style="margin-top:6px"><label>Brush</label><select id="lsize"><option value=".3">30 cm</option><option value=".6">60 cm</option><option value="1.2" selected>1.2 m</option><option value="2.5">2.5 m</option><option value="4">4 m</option></select><select id="lstr"><option value=".25">Light touch</option><option value=".5" selected>Medium</option><option value="1">Full</option></select></div>
+  <div class="row" style="margin-top:6px"><label>Colour</label><input type="color" id="lcol" value="#ffb040" style="width:44px;height:26px;padding:0"><button class="lpre" data-c="#ffb040" title="Warm yellow" style="background:#ffb040;width:26px">&nbsp;</button><button class="lpre" data-c="#40a0ff" title="Cool blue" style="background:#40a0ff;width:26px">&nbsp;</button><button class="lpre" data-c="#ffffff" title="White" style="background:#fff;width:26px">&nbsp;</button></div>
+  <label style="display:block;margin:8px 0 4px;color:inherit"><input type="checkbox" id="lfol"> Shadows and lamp glows follow moved and deleted scenery</label>
+  <div class="note">The game keeps the shadows, highlights and coloured glows of the floor in one fixed light picture; the game does not move them with an object. With the box above ticked, the editor does it for you: the shadow of scenery you move goes along, and the shadow of scenery you delete is taken away (worked out from the object's shape and the sun; added road tiles get none). A lamp or glowing crystal takes its coloured glow along too. Below you change the picture by hand; what you do by hand wins. <b>Darken</b> lays shadow down, <b>Lighten</b> takes shadow away (up to the normal lit floor), <b>Coloured light</b> adds a glow in the picked colour (white gives a highlight), and <b>Original light</b> wipes your changes off. <b>Move a patch</b>: press on a shadow or glow, drag it to its new place and let go; the old place is filled with the light around it. The brush size is the size of the patch. The brush always has a soft edge. While this tab is open, objects cannot be selected.</div>
+ </div>
+ <div class="tab" data-t="chg"><h2>Changes</h2><div class="note">Everything you changed, in all levels. The × takes one change back.</div><div class="row"><button id="resetlv">Put this level back</button><button id="resetall">Put everything back</button></div><ul id="chg"></ul></div>
+ <h2>Show</h2><div id="layers"></div>
+ <h2>Legend</h2><div class="lg">
+  <i style="background:var(--plat)"></i><span>Platform (movable)</span><i style="border:2px solid var(--zone)"></i><span>Build zone (movable)</span>
+  <i style="background:var(--crate)"></i><span>Hidden crate (movable)</span><i style="background:#0bd"></i><span>Hologram sign, smoke or blinking light (movable)</span><i style="background:var(--player)"></i><span>Player start (movable)</span>
+  <i style="background:var(--route);border:1px solid var(--roadl);border-radius:50%"></i><span>Route point with links (movable)</span><i style="background:var(--road)"></i><span>Road tile (locked)</span><i style="background:var(--spawn)"></i><span>Spawn point (locked)</span>
+  <i style="background:var(--base)"></i><span>Base (locked)</span><i style="background:rgb(255,140,0)"></i><span>Road area: where ground enemies can be</span><i style="background:rgb(170,90,255)"></i><span>Hero area: where your hero units can walk</span><i style="background:rgb(0,185,255)"></i><span>Air area: where flying units can fly (80 cm up, drawn on the ground)</span><i style="background:var(--scen)"></i><span>Scenery: the game's own 3D models in their average colours (locked)</span></div>
+ <h2>How to use</h2><div class="note">Drag objects, then press <b>Save changes file</b>. Build the game file with<br><code>python3 build.py &lt;saved file&gt;</code><br>from this folder. Roads, spawn points, the base and scenery cannot be moved here. Grid lines are 1 m apart. <b>View:</b> rotate with the &#x27F2; &#x27F3; buttons, the Q and E keys, or by dragging with the right mouse button; <b>Flat map</b> looks straight down. Your changes are also remembered in this browser.</div>
+</aside>
+<script src="data/levels.js"></script>
+<script>
+// The level data is not part of this page: setup.py makes it from your own copy of the game (data/levels.js and data/models/).
+if(!window.IG2DATA){document.body.innerHTML='<div style="font:16px sans-serif;max-width:640px;margin:60px auto;line-height:1.5"><h2>No level data yet</h2><p>This editor holds no data from the game. Run <code>python3 setup.py</code> in this folder first: it reads your own copy of IronGuard 2 and makes the files the editor needs in the <code>data</code> folder. Then load this page again.</p></div>';throw new Error('run setup.py first')}
+const LEVELS=IG2DATA.levels;
+const ENEMIES=IG2DATA.enemies;
+const KIND={platform:['Platform',1],zone:['Build zone',1],crate:['Hidden crate',1],player:['Player start',1],road:['Road tile',0],spawn:['Spawn point',0],base:['Base',0],node:['Route point',1],decor:['Sign, smoke or light',1]};
+const LAYERS=[['back','Far backdrop'],['scen','Scenery'],['floor','Floor image'],['fpat','Floor patterns'],['fsh','Floor shadows'],['road','Roads'],['route','Route points'],['zone','Build zones'],['platform','Platforms'],['crate','Hidden crates'],['decor','Signs, smoke and lights'],['aroad','Road area'],['ahero','Hero area'],['aair','Air area']];
+const OFF=new Set(['back','aroad','ahero','aair']),AREA={aroad:['road',[255,140,0,150]],ahero:['hero',[170,90,255,115]],aair:['air',[0,185,255,100]]},aimg={};
+const abits={};function areaBits(l,nm){const id=l+nm;if(abits[id])return abits[id];const a=LEVELS[l].areas[nm],bin=atob(a.b),u=new Uint8Array(a.w*a.d);for(let i=0;i<u.length;i++)u[i]=bin.charCodeAt(i>>3)>>(i&7)&1;return abits[id]=u}
+// the road area follows the road tiles: cells under a deleted or moved tile close, the same pattern opens at the new place
+function autoArea(l){const L=LEVELS[l];if(L._aa&&L._aav===RV)return L._aa;const out={},a=L.areas&&L.areas.road,sm=smods[l]||{},sd=sdel[l]||{};L._aav=RV;if(!a||(!smods[l]&&!sdel[l]))return L._aa=out;
+ const u=areaBits(l,'road'),cur=new Map(),col=x=>Math.round((x-a.x)/a.ns),row=z=>Math.round((z-a.z)/a.ns);
+ const cells=it=>{const h=/platform/i.test(it.name)?1.5:.5,r=[];for(let rw=row(it.z-h+a.ns/2);rw<=row(it.z+h-a.ns/2);rw++)for(let c=col(it.x-h+a.ns/2);c<=col(it.x+h-a.ns/2);c++)if(c>=0&&rw>=0&&c<a.w&&rw<a.d&&u[rw*a.w+c])r.push([a.x+c*a.ns-it.x,a.z+rw*a.ns-it.z]);return r};
+ const put=(x,z,v)=>{const c=col(x),rw=row(z);if(c>=0&&rw>=0&&c<a.w&&rw<a.d)cur.set(rw*a.w+c,v)},roads=L.items.filter(i=>i.kind=='road'),pat=new Map();
+ for(const it of roads)if(sd[it.id]||sm[it.id]){const p=cells(it);pat.set(it.id,p);for(const [dx,dz] of p)put(it.x+dx,it.z+dz,0)}
+ for(const it of roads)if(sm[it.id]&&!sd[it.id])for(const [dx,dz] of pat.get(it.id))put(it.x+dx+sm[it.id].d[0],it.z+dz+sm[it.id].d[2],1);
+ for(const k in sm){const c=sm[k];if(!c.src)continue;const it=roads.find(i=>i.id==c.src);if(!it)continue;const q=QT[(c.rot||0)&3];for(const [dx,dz] of cells(it))put(it.x+dx*q[0]+dz*q[1]+c.d[0],it.z-dx*q[1]+dz*q[0]+c.d[2],1)}
+ for(const [i,v] of cur)if(u[i]!=v)out[i]=v;return L._aa=out}
+const effArea=(l,nm)=>nm=='road'?Object.assign({},autoArea(l),amods[l]&&amods[l][nm]||{}):(amods[l]&&amods[l][nm]||{});
+function areaImg(l,k){const id=l+k;if(aimg[id]&&aimg[id].rv===RV)return aimg[id];const nm=AREA[k][0],a=LEVELS[l].areas&&LEVELS[l].areas[nm];if(!a)return null;const u=areaBits(l,nm),ov=effArea(l,nm),c=document.createElement('canvas');c.width=a.w;c.height=a.d;const x=c.getContext('2d'),im=x.createImageData(a.w,a.d);
+ for(let i=0;i<a.w*a.d;i++){const v=ov[i],col=v===1?[40,230,90,235]:v===0?[235,50,50,215]:u[i]?AREA[k][1]:null;if(col){const o=4*((a.d-1-Math.floor(i/a.w))*a.w+i%a.w);im.data[o]=col[0];im.data[o+1]=col[1];im.data[o+2]=col[2];im.data[o+3]=col[3]}}
+ x.putImageData(im,0,0);return aimg[id]={rv:RV,url:c.toDataURL(),x:a.x-a.ns/2,y:-(a.z+(a.d-1)*a.ns+a.ns/2),w:a.w*a.ns,h:a.d*a.ns}}
+const $=id=>document.getElementById(id), svg=$('svg'), KEY='ig2-editor-v1';
+let lv=1, sel=null, undo=[], view=null, drag=null, hide={}, show={}, opts={}, group=new Set(), raf=0, scen=null;const GROUND=0.05;
+let lfol=true;try{lfol=localStorage.getItem(KEY+'.lfol')!=='0'}catch(e){}
+let tab='move',mods={},smods={},sdel={},fmods={},lmods={},amods={},wmods={},mmods={},gmods={},RV=0,ang=0,flat=false; try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');mods=s.mods||{};smods=s.smods||{};sdel=s.sdel||{};amods=s.amods||{};fmods=s.fmods||{};lmods=s.lmods||{};wmods=s.wmods||{};mmods=s.mmods||{};gmods=s.gmods||{};opts=s.opts||{};ang=+s.ang||0;flat=!!s.flat;if(s.name)$('name').value=s.name;if(s.lv)lv=s.lv}catch(e){}
+const r3=v=>Math.round(v*1000)/1000, item=(l,id)=>LEVELS[l].items.find(i=>i.id==id);
+const orig=it=>[it.x,it.y,it.z], pos=(l,it)=>(it.kind=='node'&&autoRoute(l).mv.get(it.ni))||(mods[l]&&mods[l][it.id])||orig(it);
+const same=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<5e-4);
+function label(l,it){if(it.kind=='crate')return 'Hidden crate '+(LEVELS[l].items.filter(i=>i.kind=='crate').indexOf(it)+1);if(it.kind=='player')return 'Player start';if(it.kind=='spawn')return 'Spawn point '+it.n;if(it.kind=='node')return 'Route point '+it.ni;return it.name.replace(/_/g,' ')}
+const fixed=l=>opts[l]!==undefined?opts[l]:Object.keys(mods[l]||{}).some(id=>{const i=item(l,id);return i&&i.kind=='platform'});
+function persist(){RV++;try{localStorage.setItem(KEY,JSON.stringify({mods,smods,sdel,amods,fmods,lmods,wmods,mmods,gmods,opts,name:$('name').value,lv,ang,flat}))}catch(e){}}
+const cur=(l,id)=>mods[l]&&mods[l][id]?mods[l][id].slice():null;
+function put(l,id,p){const it=item(l,id);p=p.map(r3);if(same(p,orig(it))){if(mods[l]){delete mods[l][id];if(!Object.keys(mods[l]).length)delete mods[l]}}else{(mods[l]=mods[l]||{})[id]=p}}
+function setMany(l,list,noUndo){if(!noUndo)undo.push(list.map(([id])=>({l,id,prev:cur(l,id)})));for(const [id,p] of list)put(l,id,p);persist();render()}
+function setPos(l,id,p,noUndo){setMany(l,[[id,p]],noUndo)}
+const hidden=it=>hide[it.kind=='node'?'route':it.kind];
+function nodes(l){const L=LEVELS[l];if(!L.nb){L.nb=[];for(const i of L.items)if(i.kind=='node')L.nb[i.ni]=i}return L.nb}
+const TILT=50*Math.PI/180;let UP='';
+// painting areas: amods[level][area name]={cell index: 1 open | 0 closed}, only cells that differ from the game
+const PA=()=>$('parea').value;
+function paintAt(w){const k=PA(),nm=AREA[k][0],a=LEVELS[lv].areas[nm],u=areaBits(lv,nm),val=+$('pval').value,n=+$('psize').value,h=(n-1)/2,c0=Math.round((w[0]-a.x)/a.ns-h),r0=Math.round((w[1]-a.z)/a.ns-h);
+ const ov=(amods[lv]=amods[lv]||{})[nm]=amods[lv][nm]||{},au=nm=='road'?autoArea(lv):{},base=i=>au[i]===undefined?u[i]:au[i];let ch=false;
+ for(let r=r0;r<r0+n;r++)for(let c=c0;c<c0+n;c++){if(c<0||r<0||c>=a.w||r>=a.d)continue;const i=r*a.w+c,now=ov[i]===undefined?base(i):ov[i];if(now==val)continue;drag.cells.push([i,ov[i]]);if(base(i)==val)delete ov[i];else ov[i]=val;ch=true}
+ if(ch){RV++;render()}}
+function paintLine(w){const p=drag.last||w,a=LEVELS[lv].areas[AREA[PA()][0]],n=Math.max(1,Math.ceil(Math.hypot(w[0]-p[0],w[1]-p[1])/a.ns));for(let i=1;i<=n;i++)paintAt([p[0]+(w[0]-p[0])*i/n,p[1]+(w[1]-p[1])*i/n]);drag.last=w}
+function areaTidy(l){if(!amods[l])return;for(const nm in amods[l])if(!Object.keys(amods[l][nm]).length)delete amods[l][nm];if(!Object.keys(amods[l]).length)delete amods[l];for(const k in AREA)delete aimg[l+k]}
+// road tiles: added tiles live in smods[l][negative key]={d,n,f,src,rot}; deleted objects in sdel[l][unit id]={n,f}
+const QT=[[1,0],[0,1],[-1,0],[0,-1]],isRoad=(o,u)=>o&&u&&o[1]=='Pathfinding'&&!/^(Path|Road)Blocker/.test(u[1]),gone=(l,tid)=>!!(sdel[l]&&sdel[l][tid]);
+const tpos=(p,c)=>{const q=QT[(c.rot||0)&3],x=p[0]-c.f[0],z=p[2]-c.f[2];return [r3(x*q[0]+z*q[1]+c.f[0]+c.d[0]),r3(p[1]+c.d[1]),r3(-x*q[1]+z*q[0]+c.f[2]+c.d[2])]};
+function syncCopies(l){const m=models[l];if(!m||!m.ready)return;if(m.nu===undefined){m.nu=m.units.length;m.no=m.objs.length}
+ const cs=Object.entries(smods[l]||{}).filter(e=>e[1].src),sig=JSON.stringify(cs.map(e=>[e[0],e[1].src]));if(m.csig===sig)return;m.csig=sig;m.units.length=m.nu;m.objs.length=m.no;
+ for(const [k,c] of cs){const u0=m.units.findIndex(u=>u[0]==c.src);if(u0<0)continue;const ui=m.units.length;m.units.push([+k,c.n,c.f[0],c.f[1],c.f[2]]);
+  for(let i=0;i<m.no;i++)if(m.objs[i][7]==u0){const v=m.objs[i].slice();v[7]=ui;v[2]=0;v[8]=+k;m.objs.push(v)}}
+ if(scen&&scen.l==l&&scen.i>=m.objs.length)scen=null}
+function setRot(o){if(o[8]===undefined&&o[7]>=0&&smods[lv]){const u=models[lv].units[o[7]],e=smods[lv][u[0]];if(e&&e.a){const t=e.a*Math.PI/180;gl.uniform2f(uni.uQ,Math.cos(t),Math.sin(t));gl.uniform3f(uni.uC,u[2],u[3],u[4]);return}}const c=o[8]!==undefined&&smods[lv]&&smods[lv][o[8]];if(c){const q=QT[(c.rot||0)&3];gl.uniform2f(uni.uQ,q[0],q[1]);gl.uniform3f(uni.uC,c.f[0],c.f[1],c.f[2])}else gl.uniform2f(uni.uQ,1,0)}
+const snapS=l=>JSON.stringify([smods[l]||null,sdel[l]||null]);
+function restoreS(l,j){const [a,b]=JSON.parse(j);if(a)smods[l]=a;else delete smods[l];if(b)sdel[l]=b;else delete sdel[l]}
+function pushS(l){undo.push([{l,snap:snapS(l)}])}
+// added gates (road blockers): gmods[l] = [{x,z,rot}], rot in quarter turns; rot 0 = the bar lies along x (closes a road that runs along z)
+// the real model of a gate (from level 12), drawn in the 3D view for every added gate
+const GATE=IG2DATA.gate;
+function gateGL(m){const G=gmods[lv];if(!G||!G.length||!GATE)return;if(!GATE.vao){GATE.vao=gl.createVertexArray();gl.bindVertexArray(GATE.vao);const ab=(loc,arr,size,type,norm)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,type,norm,0,0)};
+  ab(0,new Float32Array(GATE.pos),3,gl.FLOAT,false);ab(1,new Int8Array(GATE.nrm),3,gl.BYTE,true);ab(2,new Uint8Array(GATE.col),4,gl.UNSIGNED_BYTE,true);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(GATE.idx),gl.STATIC_DRAW)}
+ gl.bindVertexArray(GATE.vao);gl.uniform1f(uni.uP,1);gl.uniform3f(uni.uC,0,0,0);for(const g of G){const t=gang(g)*Math.PI/180;gl.uniform2f(uni.uQ,Math.cos(t),Math.sin(t));gl.uniform3f(uni.uO,g.x,g.y||0,g.z);gl.drawElements(gl.TRIANGLES,GATE.idx.length,gl.UNSIGNED_INT,0)}
+ gl.bindVertexArray(m.vao);gl.uniform1f(uni.uP,m.sc);gl.uniform2f(uni.uQ,1,0);gl.uniform3f(uni.uO,0,0,0)}
+let gsel=null;const gang=g=>g.a!==undefined?g.a:90*(g.rot||0),gset=(g,a)=>{delete g.rot;g.a=((Math.round(a/90)*90%360)+360)%360};
+function gpush(l){undo.push([{l,g:JSON.stringify(gmods[l]||null)}])}
+function addGate(l){gpush(l);const r=svg.getBoundingClientRect(),c=wpt({clientX:r.left+r.width/2,clientY:r.top+r.height/2});(gmods[l]=gmods[l]||[]).push({x:Math.round(c[0]),z:Math.round(c[1]),a:0});gsel=gmods[l].length-1;sel=null;scen=null;group.clear();persist();render()}
+function gateUI(){const box=$('gates');if(!box)return;const G=gmods[lv]||[];box.innerHTML=G.map((g,i)=>`<div class="row" data-i="${i}"><label>Gate ${i+1}</label>X <input type="number" step="1" data-g="x" value="${g.x}" style="width:58px"> Z <input type="number" step="1" data-g="z" value="${g.z}" style="width:58px"> <button data-g="rot">Turn 90°</button><button data-g="del">Delete</button></div>`).join('');
+ box.querySelectorAll('[data-g]').forEach(e=>{const i=+e.closest('[data-i]').dataset.i,k=e.dataset.g,f=()=>{gpush(lv);const g=gmods[lv][i];if(k=='rot')gset(g,gang(g)+90);else if(k=='del'){gmods[lv].splice(i,1);if(!gmods[lv].length)delete gmods[lv];gsel=null}else{const v=parseFloat(e.value);if(isFinite(v))g[k]=r3(v)}persist();render()};if(e.tagName=='INPUT')e.onchange=f;else e.onclick=f})}
+function delUnit(l,u){pushS(l);if(smods[l]){delete smods[l][u[0]];if(!Object.keys(smods[l]).length)delete smods[l]}if(u[0]>=0)(sdel[l]=sdel[l]||{})[u[0]]={n:u[1],f:[u[2],u[3],u[4]]};scen=null;persist();render()}
+function undelete(l,tid){pushS(l);delete sdel[l][tid];if(!Object.keys(sdel[l]).length)delete sdel[l];persist();render()}
+function addTile(l,src){const m=models[l],u=m.units.find(x=>x[0]==src);if(!u)return;pushS(l);const k=Math.min(0,...Object.keys(smods[l]||{}).map(Number))-1,r=svg.getBoundingClientRect(),c=wpt({clientX:r.left+r.width/2,clientY:r.top+r.height/2});
+ (smods[l]=smods[l]||{})[k]={d:[r3(Math.round(c[0])-u[2]),0,r3(Math.round(c[1])-u[4])],n:u[1].replace(/ \(\d+\)$/,'')+' (added)',f:[u[2],u[3],u[4]],src,rot:0};persist();render();
+ const i=m.objs.findIndex(o=>o[8]===k);if(i>=0){scen={l,i};sel=null;group.clear();render()}}
+function rotTile(l,k){pushS(l);const c=smods[l][k];c.rot=((c.rot||0)+1)&3;persist();render()}
+// turning a tile that is already in the level: the tile is deleted and a turned copy of it is added at the same place
+// (both are things the game file can do), in one undo step. The copy can be turned further, moved and deleted like any added tile.
+function turnUnit(l,u){pushS(l);const sm=smods[l]=smods[l]||{},d=sm[u[0]]?sm[u[0]].d.slice():[0,0,0];delete sm[u[0]];(sdel[l]=sdel[l]||{})[u[0]]={n:u[1],f:[u[2],u[3],u[4]]};
+ const k=Math.min(0,...Object.keys(sm).map(Number))-1;sm[k]={d,n:u[1].replace(/ \(\d+\)$/,'')+' (turned)',f:[u[2],u[3],u[4]],src:u[0],rot:1};scen=null;persist();render();
+ const i=models[l].objs.findIndex(o=>o[8]===k);if(i>=0){scen={l,i};sel=null;group.clear();render()}}
+function palette(){const box=$('tiles'),m=models[lv];if(!box)return;if(!m||!m.ready||m.nu===undefined){box.dataset.lv='';box.innerHTML='<div class="note">The 3D model of this level is not loaded (yet).</div>';return}
+ if(box.dataset.lv==lv)return;box.dataset.lv=lv;const T=LEVELS[lv].tiles||{},nb=nodes(lv),by={};
+ for(let ui=0;ui<m.nu;ui++){const u=m.units[ui],o=m.objs.find(o=>o[7]==ui);if(!isRoad(o,u))continue;const ty=u[1].replace(/ \(\d+\)$/,'');(by[ty]=by[ty]||[]).push(u)}
+ box.innerHTML=Object.keys(by).sort().map(ty=>{const u=by[ty][0],big=/platform/i.test(ty)?3:1,dots=(T[u[0]]||[]).map(i=>`<circle cx="${r3(nb[i].x-u[2])}" cy="${r3(-(nb[i].z-u[4]))}" r="${.06*big}"/>`).join('');
+  return `<button data-src="${u[0]}" title="Add a ${ty} tile"><svg viewBox="${-.55*big} ${-.55*big} ${1.1*big} ${1.1*big}" style="width:44px;height:44px;flex:none"><rect x="${-.5*big}" y="${-.5*big}" width="${big}" height="${big}"/>${dots}</svg><span>${ty}<br><small>${by[ty].length} in level</small></span></button>`}).join('')||'<div class="note">This level has no road tiles.</div>';
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>addTile(lv,+b.dataset.src))}
+// route points follow the road tiles: which points move, vanish or appear, and the links (25 cm rule for touched points)
+function autoRoute(l){const L=LEVELS[l];if(L._ar&&L._arv===RV)return L._ar;const nb=nodes(l),T=L.tiles||{},sm=smods[l]||{},sd=sdel[l]||{},mm=mods[l]||{},n=nb.length;
+ const own={};for(const t in T)for(const i of T[t])(own[i]=own[i]||[]).push(t);
+ const P=new Array(n).fill(null),mv=new Map(),del=new Set(),add=[],touched=new Set(),grid=new Map(),key=(x,z)=>Math.round(x*20)+','+Math.round(z*20);
+ const reg=p=>{const k=key(p[0],p[2]);grid.has(k)?grid.get(k).push(p):grid.set(k,[p])},near=p=>{const a=Math.round(p[0]*20),b=Math.round(p[2]*20);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const g=grid.get((a+i)+','+(b+j));if(g)for(const q of g)if(Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])<.02)return true}return false};
+ for(let i=0;i<n;i++){const o=own[i];if(!o||o.some(t=>!sd[t]&&!sm[t])){const it=nb[i];P[i]=mm[it.id]||orig(it);if(mm[it.id])touched.add(i);reg(P[i])}}
+ for(const t in T){if(sd[t]||!sm[t])continue;const c={d:sm[t].d,f:[0,0,0],rot:0};for(const i of T[t]){const p=tpos(orig(nb[i]),c);if(near(p))continue;if(!P[i]&&!mv.has(i)){mv.set(i,p);P[i]=p;touched.add(i)}else add.push(p);reg(p)}}
+ for(let i=0;i<n;i++)if(!P[i])del.add(i);
+ for(const k in sm){const c=sm[k];if(!c.src||!T[c.src])continue;for(const i of T[c.src]){const p=tpos(orig(nb[i]),c);if(near(p))continue;add.push(p);reg(p)}}
+ const all=P.concat(add),links=[];for(const [a,b] of L.links)if(P[a]&&P[b]&&!touched.has(a)&&!touched.has(b))links.push([P[a],P[b]]);
+ const T2=[...touched];for(let i=n;i<all.length;i++)T2.push(i);const ts=new Set(T2);
+ for(const i of T2)for(let j=0;j<all.length;j++){if(j==i||!all[j]||(ts.has(j)&&j<i))continue;const p=all[i],q=all[j];if(Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])<=.25)links.push([p,q])}
+ L._arv=RV;return L._ar={mv,del,add,links,manual:[...touched].filter(i=>!mv.has(i)).length}}
+// scenery: a unit is one object under _Geometry with all its parts; smods[level][unit transform id]={d:[dx,dy,dz],n:name,f:[x,y,z]}
+const unitOf=o=>o&&o[7]>=0?models[lv].units[o[7]]:null;
+function soff(l,tid){if(drag&&drag.sc&&drag.tid==tid&&l==lv)return drag.off;const m=smods[l]&&smods[l][tid];return m?m.d:null}
+function setScen(l,u,d,noUndo){const tid=u[0],prev=smods[l]&&smods[l][tid]?smods[l][tid].d.slice():null;if(!noUndo)undo.push([{l,s:u,prev}]);d=d.map(r3);if(smods[l]&&smods[l][tid]&&smods[l][tid].src){smods[l][tid].d=d;persist();render();return}
+ const a=smods[l]&&smods[l][tid]&&smods[l][tid].a||0;if(!a&&d.every(v=>Math.abs(v)<5e-4)){if(smods[l]){delete smods[l][tid];if(!Object.keys(smods[l]).length)delete smods[l]}}else{(smods[l]=smods[l]||{})[tid]={d,n:u[1],f:[u[2],u[3],u[4]]};if(a)smods[l][tid].a=a}persist();render()}
+// turn an object (scenery or a road blocker) around the vertical line through its own place; a = degrees, 0 = as in the game
+function setAng(l,u,a){pushS(l);a=((Math.round(a)%360)+360)%360;const sm=smods[l]=smods[l]||{},e=sm[u[0]]||{d:[0,0,0],n:u[1],f:[u[2],u[3],u[4]]};if(a)e.a=a;else delete e.a;if(!a&&e.d.every(v=>Math.abs(v)<5e-4))delete sm[u[0]];else sm[u[0]]=e;if(!Object.keys(sm).length)delete smods[l];persist();render()}
+function cam(){const t=ang*Math.PI/180;return {c:Math.cos(t),s:Math.sin(t),sp:flat?1:Math.sin(TILT),cp:flat?0:Math.cos(TILT)}}
+function gmat(){const k=cam();return [k.c,-k.sp*k.s,k.s,k.sp*k.c]}
+function ginv(){const m=gmat(),d=m[0]*m[3]-m[1]*m[2];return [m[3]/d,-m[1]/d,-m[2]/d,m[0]/d]}
+function proj(x,z){const m=gmat();return [m[0]*x-m[2]*z,m[1]*x-m[3]*z]}
+function setCam(a,f){const cx=view.x+view.w/2,cy=view.y+view.h/2,i=ginv(),gx=i[0]*cx+i[2]*cy,gy=i[1]*cx+i[3]*cy;ang=((a%360)+360)%360;flat=f;const m=gmat();view.x=m[0]*gx+m[2]*gy-view.w/2;view.y=m[1]*gx+m[3]*gy-view.h/2;persist();applyView();live()}
+const glc=$('gl');let gl=null,prog=null,models={},uni={};
+function initGL(){try{gl=glc.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:false})}catch(e){}if(!gl)return;
+ const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+ prog=gl.createProgram();
+ gl.attachShader(prog,sh(gl.VERTEX_SHADER,`#version 300 es
+layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec4 c;uniform vec4 uR,uS;uniform float uP;uniform vec3 uO,uC;uniform vec2 uQ;out vec3 vn;out vec4 vc;out vec3 vw;
+void main(){vec3 q=p*uP-uC;vec3 w=vec3(q.x*uQ.x+q.z*uQ.y,q.y,-q.x*uQ.y+q.z*uQ.x)+uC+uO;float U=w.x*uR.x-w.z*uR.y,W=w.x*uR.y+w.z*uR.x,V=-(W*uR.z+w.y*uR.w),d=W*uR.w-w.y*uR.z;gl_Position=vec4(U*uS.x+uS.y,V*uS.z+uS.w,clamp(d/700.,-1.,1.),1.);vn=vec3(n.x*uQ.x+n.z*uQ.y,n.y,-n.x*uQ.y+n.z*uQ.x);vc=c;vw=w;}`));
+ gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision mediump float;in vec3 vn;in vec4 vc;in vec3 vw;uniform vec4 uT,uF,uU0,uU1,uU2,uU3;uniform vec3 uI0,uI1,uI2,uI3;uniform sampler2D uG,uL0,uL1,uL2,uL3,uH;uniform float uK;out vec4 o;
+void main(){if(uT.a>1.5){o=vec4(uT.rgb,1.);return;}vec3 N=normalize(vn);float l=max(dot(N,normalize(vec3(.45,.8,.35))),0.);vec3 b=vc.rgb;if(uF.z>0.){vec2 t=(vw.xz-uF.xy)*uF.zw;if(t.x>=0.&&t.x<=1.&&t.y>=0.&&t.y<=1.){vec4 w=texture(uG,t);float s=w.r+w.g+w.b+w.a;if(s>0.)b=(w.r*texture(uL0,t*uU0.xy+uU0.zw).rgb*uI0+w.g*texture(uL1,t*uU1.xy+uU1.zw).rgb*uI1+w.b*texture(uL2,t*uU2.xy+uU2.zw).rgb*uI2+w.a*texture(uL3,t*uU3.xy+uU3.zw).rgb*uI3)/s;if(uK>0.)b*=min(texture(uH,t).rgb*uK,vec3(1.35));}}vec3 col=mix(b,vec3(.93,.95,.98),vc.a*smoothstep(.45,.8,N.y));o=vec4(mix(col*(.5+.6*l),uT.rgb,uT.a),1.);}`));
+ gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(prog));gl=null;return}
+ for(const u of ['uQ','uC','uR','uS','uP','uO','uT','uF','uG','uL0','uL1','uL2','uL3','uU0','uU1','uU2','uU3','uI0','uI1','uI2','uI3','uH','uK'])uni[u]=gl.getUniformLocation(prog,u)}
+window.IGM=async(n,b64,objs,units)=>{try{if(!gl)throw 0;const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+  const buf=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(),dv=new DataView(buf);
+  const nv=dv.getUint32(4,true),n0=dv.getUint32(8,true),n1=dv.getUint32(12,true),sc=dv.getFloat32(16,true),n2=dv.getUint32(20,true),np=dv.getUint32(24,true);let o=28;
+  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+  const ab=(loc,arr,size,type,norm)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,type,norm,arr.byteLength/nv,0)};
+  const pos=new Int16Array(buf,o,nv*3);ab(0,new Uint8Array(buf,o,nv*6),3,gl.SHORT,false);o+=nv*6;o+=(4-o%4)%4;ab(1,new Uint8Array(buf,o,nv*4),3,gl.BYTE,true);o+=nv*4;ab(2,new Uint8Array(buf,o,nv*4),4,gl.UNSIGNED_BYTE,true);o+=nv*4;
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());const idx=new Uint32Array(buf,o,n0+n1+n2);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint8Array(buf,o,(n0+n1+n2)*4),gl.STATIC_DRAW);gl.bindVertexArray(null);o+=(n0+n1+n2)*4;
+  const props=[];for(let i=0;i<np;i++)props.push([dv.getUint32(o+12*i,true),dv.getUint32(o+12*i+4,true),dv.getUint32(o+12*i+8,true)]);
+  models[n]={ready:true,vao,n0,n1,sc,props,pos,idx,objs:objs||[],units:units||[]}}catch(e){if(e)console.error(e);models[n]={missing:true}}render()};
+function loadModel(l){if(models[l])return;models[l]={loading:true};const s=document.createElement('script');s.src='data/models/level_'+String(l).padStart(2,'0')+'.js';s.onerror=()=>{models[l]={missing:true};render()};document.head.appendChild(s);
+ const f=document.createElement('script');f.src='data/models/floor_'+String(l).padStart(2,'0')+'.js';f.onerror=()=>{floors[l]={missing:true};render()};document.head.appendChild(f);
+ const q=document.createElement('script');q.src='data/models/light_'+String(l).padStart(2,'0')+'.js';document.head.appendChild(q)}
+const modelOn=()=>!!(gl&&models[lv]&&models[lv].ready&&!hide.scen);
+function drawGL(){if(!gl)return;const r=svg.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
+ if(glc.width!=w||glc.height!=h){glc.width=w;glc.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!modelOn())return;
+ const m=camUni(r);gl.uniform4f(uni.uT,0,0,0,0);const end=m.n0+(show.back?m.n1:0),un=o=>o[7]>=0&&m.units[o[7]],ofs=o=>{const u=un(o);return u?soff(lv,u[0]):null},dead=o=>{const u=un(o);return u&&gone(lv,u[0])};
+ const F=floorOn()?floors[lv]:null,tr=F?(m.terr=m.terr||m.objs.filter(o=>/^Terrain/.test(o[0])&&!o[3])):[];
+ const mv=m.objs.filter(o=>o[8]===undefined&&(ofs(o)||dead(o)||tr.includes(o))).sort((a,b)=>a[4]-b[4]);let at=0;
+ for(const o of mv){if(o[4]>at)gl.drawElements(gl.TRIANGLES,o[4]-at,gl.UNSIGNED_INT,at*4);at=Math.max(at,o[4]+o[5])}if(end>at)gl.drawElements(gl.TRIANGLES,end-at,gl.UNSIGNED_INT,at*4);
+ if(F){if(!F.tex){F.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,F.tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);F.dirty=true}
+  gl.bindTexture(gl.TEXTURE_2D,F.tex);if(F.dirty){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,FRES,FRES,0,gl.RGBA,gl.UNSIGNED_BYTE,F.img);gl.generateMipmap(gl.TEXTURE_2D);F.dirty=false}
+  gl.uniform1i(uni.uG,0);for(let k=0;k<4;k++){const L=F.layers[k],G=L&&L[2]&&!hide.fpat?grounds[L[2]]:null,pat=!!(G&&G.img);let t;
+   if(pat){if(!G.tex){G.tex=gl.createTexture();gl.activeTexture(gl.TEXTURE1+k);gl.bindTexture(gl.TEXTURE_2D,G.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,G.img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}t=G.tex}
+   else{const c=L?L[1]:[0,0,0],ck=c.join();t=gflat[ck];if(!t){t=gflat[ck]=gl.createTexture();gl.activeTexture(gl.TEXTURE1+k);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([c[0],c[1],c[2],255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)}}
+   gl.activeTexture(gl.TEXTURE1+k);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(uni['uL'+k],1+k);const u=pat&&L[3]||[1,1,0,0],ti=pat&&L[4]||[1,1,1];gl.uniform4f(uni['uU'+k],u[0],u[1],u[2],u[3]);gl.uniform3f(uni['uI'+k],ti[0],ti[1],ti[2])}
+  lightAuto(lv);{const Li=!hide.fsh&&lights[lv]&&lights[lv].ready?lights[lv]:null;gl.uniform1i(uni.uH,5);gl.uniform1f(uni.uK,Li?Li.k:0);if(Li){gl.activeTexture(gl.TEXTURE5);if(!Li.tex){Li.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,Li.tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);Li.dirty=true}gl.bindTexture(gl.TEXTURE_2D,Li.tex);if(Li.dirty){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,FRES,FRES,0,gl.RGBA,gl.UNSIGNED_BYTE,Li.cur);gl.generateMipmap(gl.TEXTURE_2D);Li.dirty=false}}}
+  gl.activeTexture(gl.TEXTURE0);gl.uniform4f(uni.uF,F.x,F.z,1/F.w,1/F.d);for(const o of tr)gl.drawElements(gl.TRIANGLES,o[5],gl.UNSIGNED_INT,o[4]*4);gl.uniform4f(uni.uF,0,0,0,0)}
+ for(const o of m.objs){if(dead(o)||(o[8]===undefined&&!ofs(o)))continue;const d=ofs(o)||[0,0,0];setRot(o);gl.uniform3f(uni.uO,d[0],d[1],d[2]);gl.drawElements(gl.TRIANGLES,o[5],gl.UNSIGNED_INT,o[4]*4)}gl.uniform3f(uni.uO,0,0,0);gl.uniform2f(uni.uQ,1,0);
+ for(const [id,first,cnt] of m.props){const it=item(lv,id);if(!it||hide[it.kind])continue;const p=drag&&drag.it&&drag.it.id==id?drag.p:pos(lv,it);gl.uniform3f(uni.uO,p[0],drag&&drag.it&&drag.it.id==id&&it.kind=='crate'&&drag.moved?GROUND:p[1],p[2]);gl.drawElements(gl.TRIANGLES,cnt,gl.UNSIGNED_INT,first*4)}
+ gateGL(m);
+ const so=scen&&scen.l==lv&&m.objs[scen.i];
+ if(so){gl.depthFunc(gl.LEQUAL);const dr=o=>{if((o[3]&&!show.back)||dead(o))return;const d=ofs(o)||[0,0,0];setRot(o);gl.uniform3f(uni.uO,d[0],d[1],d[2]);gl.drawElements(gl.TRIANGLES,o[5],gl.UNSIGNED_INT,o[4]*4)},mine=o=>o===so||so[7]>=0&&o[7]==so[7];
+  if(so[2]){gl.uniform4f(uni.uT,.15,.5,1,.5);for(const o of m.objs)if(o[2]==so[2]&&!mine(o))dr(o)}
+  gl.uniform4f(uni.uT,1,.5,.05,.75);for(const o of m.objs)if(mine(o))dr(o);gl.depthFunc(gl.LESS);gl.uniform2f(uni.uQ,1,0);gl.uniform3f(uni.uO,0,0,0)}
+ gl.bindVertexArray(null)}
+function camUni(r){const m=models[lv],k=cam(),t=svg.getScreenCTM(),A=t.a,E=t.e-r.left,F=t.f-r.top;gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
+ gl.uniform4f(uni.uR,k.c,k.s,k.sp,k.cp);gl.uniform4f(uni.uS,2*A/r.width,2*E/r.width-1,-2*A/r.height,1-2*F/r.height);gl.uniform1f(uni.uP,m.sc);
+ gl.bindVertexArray(m.vao);gl.uniform3f(uni.uO,0,0,0);gl.uniform2f(uni.uQ,1,0);gl.uniform3f(uni.uC,0,0,0);return m}
+let pickFB=null;
+function pickAt(e){if(!modelOn())return null;const r=svg.getBoundingClientRect(),w=glc.width,h=glc.height,x=Math.floor((e.clientX-r.left)/r.width*w),y=h-1-Math.floor((e.clientY-r.top)/r.height*h);
+ if(x<0||y<0||x>=w||y>=h)return null;
+ if(!pickFB||pickFB.w!=w||pickFB.h!=h){const fb=gl.createFramebuffer(),tx=gl.createTexture(),rb=gl.createRenderbuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tx,0);
+  gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);pickFB={fb,w,h};gl.bindTexture(gl.TEXTURE_2D,null)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,pickFB.fb);gl.viewport(0,0,w,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,1,1);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const m=camUni(r);m.objs.forEach((o,i)=>{if(o[3]&&!show.back)return;const id=/^Terrain/.test(o[0])?0:i+1,u=o[7]>=0&&m.units[o[7]],d=u&&soff(lv,u[0])||[0,0,0];if((u&&gone(lv,u[0]))||(tab=='road'&&!isRoad(o,u)))return;setRot(o);gl.uniform3f(uni.uO,d[0],d[1],d[2]);gl.uniform4f(uni.uT,(id&255)/255,(id>>8)/255,0,2);gl.drawElements(gl.TRIANGLES,o[5],gl.UNSIGNED_INT,o[4]*4)});
+ const px=new Uint8Array(4);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.disable(gl.SCISSOR_TEST);gl.bindVertexArray(null);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ const id=px[0]+256*px[1];return id?{l:lv,i:id-1}:null}
+const signWs={};function signW(t){if(signWs[t]===undefined){const c=signW.c||(signW.c=document.createElement('canvas').getContext('2d'));c.font='700 100px '+getComputedStyle(svg).fontFamily;signWs[t]=c.measureText(t).width/1000}return signWs[t]}
+function shape(it){switch(it.kind){
+ case 'zone':return '<rect class="hit" x="-.33" y="-.33" width=".66" height=".66"/><rect class="s" x="-.275" y="-.275" width=".55" height=".55" rx=".04"/>';
+ case 'platform':return '<rect class="s" x="-.2" y="-.2" width=".4" height=".4" rx=".06"/>';
+ case 'crate':return '<path class="s" d="M0-.2l.2.2-.2.2-.2-.2z"/>';
+ case 'player':return '<path class="s" d="M0-.28l.25.5h-.5z"/>';
+ case 'spawn':return '<circle class="s" r=".36"/><text '+UP+'>'+it.n+'</text>';
+ case 'base':return '<circle class="s" r=".4"/><text '+UP+'>B</text>';
+ case 'node':return '<circle class="hit" r=".1"/><circle class="s" r=".055"/>';
+ case 'decor':{// a hologram sign, smoke or a blinking light: drawn upright at its own height, on a thin stem from the ground
+  const k=cam(),h=r3(pos(lv,it)[1]*Math.sqrt(Math.max(0,1-k.sp*k.sp))),n=it.name,t=/^Hologram/.test(n)?(n.replace(/^Hologram[_ ]?/,'').replace(/[_ (]*\d*\)?$/,'').replace(/_jp$/,'').replace(/^$/,'sign')).slice(0,12).toUpperCase():'',bw=r3(Math.max(.4,signW(t)+.12));
+  const body=t?`<rect class="s" x="${-bw/2}" y="-.1" width="${bw}" height=".2" rx=".045"/><text>${t}</text>`:/smoke/.test(n)?'<circle class="s smoke" cx="-.08" cy=".03" r=".11"/><circle class="s smoke" cx=".07" cy="-.03" r=".13"/>':'<circle class="s blink" r=".09"/>';
+  return `<circle class="hit" r=".2"/><g ${UP}><line class="stem" y2="${-h}"/><circle class="foot" r=".04"/><g transform="translate(0 ${-h}) scale(1.35)"><rect class="hit" x="${t?-bw/2:-.2}" y="-.15" width="${t?bw:.4}" height=".3"/>${body}</g></g>`}}return ''}
+function bounds(){const L=LEVELS[lv];let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const it of L.items){a=Math.min(a,it.x);c=Math.max(c,it.x);b=Math.min(b,it.z);d=Math.max(d,it.z)}return [a-2,b-2,c+2,d+2]}
+function fit(){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const it of LEVELS[lv].items){const [u,v]=proj(it.x,it.z);a=Math.min(a,u);c=Math.max(c,u);b=Math.min(b,v);d=Math.max(d,v)}view={x:a-2,y:b-2,w:c-a+4,h:d-b+4};applyView()}
+function applyView(){svg.setAttribute('viewBox',[view.x,view.y,view.w,view.h].join(' '));drawGL()}
+function render(){syncCopies(lv);palette();gateUI();floorUI();const L=LEVELS[lv],o=[];loadModel(lv);const m3=modelOn();svg.classList.toggle('m3',m3);UP='transform="matrix('+ginv().join(' ')+' 0 0)"';$('tilt').textContent=flat?'3D view':'Flat map';
+ o.push('<g id="gnd" transform="matrix('+gmat().join(' ')+' 0 0)">');const [a,b,c,d]=bounds(),x0=Math.floor(a)-3,x1=Math.ceil(c)+3,z0=Math.floor(b)-3,z1=Math.ceil(d)+3;
+ for(let x=x0;x<=x1;x++)o.push(`<line class="${x?'grid':'axis'}" x1="${x}" y1="${-z0}" x2="${x}" y2="${-z1}"/>`);
+ for(let z=z0;z<=z1;z++)o.push(`<line class="${z?'grid':'axis'}" x1="${x0}" y1="${-z}" x2="${x1}" y2="${-z}"/>`);
+ if(!hide.road)for(const it of L.items)if(it.kind=='road'&&!gone(lv,it.id)){const d=soff(lv,it.id)||[0,0,0];o.push(`<rect class="road" x="${it.x+d[0]-.5}" y="${-it.z-d[2]-.5}" width="1" height="1"><title>${it.name} (${r3(it.x+d[0])}, ${r3(it.z+d[2])})</title></rect>`)}
+ if(!hide.road)for(const k in smods[lv]||{}){const c=smods[lv][k];if(c.src&&item(lv,c.src)&&item(lv,c.src).kind=='road')o.push(`<rect class="road" x="${c.f[0]+c.d[0]-.5}" y="${-c.f[2]-c.d[2]-.5}" width="1" height="1"/>`)}
+ if(!m3)for(const s of L.shapes){const bg=s[1]=='Background';if(bg?!show.back:hide.scen)continue;let d='';for(let i=3;i<s.length;i+=2)d+=(i>3?'L':'M')+s[i]+' '+(-s[i+1]);
+  o.push(`<path class="${bg?'back':'scen sc'+(s[2]<.3?0:s[2]<1.2?1:2)}" d="${d}Z"><title>${s[0]} (${s[1]}), ${s[2]} m high, locked</title></path>`)}
+ for(const k in AREA)if(show[k]){const a=areaImg(lv,k);if(a)o.push(`<image href="${a.url}" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" preserveAspectRatio="none" style="image-rendering:pixelated;pointer-events:none"/>`)}
+ if(!hide.route){const ar=autoRoute(lv);for(const [p,q] of ar.links)o.push(`<line class="link" x1="${p[0]}" y1="${-p[2]}" x2="${q[0]}" y2="${-q[2]}"/>`);for(const p of ar.add)o.push(`<circle class="anode" cx="${p[0]}" cy="${-p[2]}" r=".035"/>`)}
+ const m=mods[lv]||{};
+ for(const id in m){const it=item(lv,id);if(!it||hidden(it))continue;const p=m[id];o.push(`<line class="gline" x1="${it.x}" y1="${-it.z}" x2="${p[0]}" y2="${-p[2]}"/>`+(it.kind=='node'?'':`<rect class="ghost" x="${it.x-.2}" y="${-it.z-.2}" width=".4" height=".4"/>`))}
+ for(const k of ['zone','base','spawn','node','platform','crate','player','decor'])for(const it of L.items){if(it.kind!=k||hidden(it)||(k=='node'&&autoRoute(lv).del.has(it.ni)))continue;const p=pos(lv,it),mv=KIND[k][1];
+  o.push(`<g class="it k-${k}${mv?' mov':''}${m[it.id]?' chg':''}${sel==it.id||group.has(it.id)?' sel':''}" data-id="${it.id}" transform="translate(${p[0]} ${-p[2]})"><title>${label(lv,it)} (${p[0]}, ${p[2]})${mv?'':', locked'}</title>${shape(it)}${k=='node'?'':'<circle class="ring" r=".46"/>'}</g>`)}
+ for(const it of L.items)if(it.kind=='spawn'||it.kind=='base')o.push(`<g transform="translate(${it.x} ${-it.z})"><text class="lbl" ${UP} y="-.55">${it.kind=='base'?'Base':'Spawn '+it.n}</text></g>`);
+// added gates last, so that they lie on top of the route points and can be clicked
+ if(gsel!=null&&!(gmods[lv]||[])[gsel])gsel=null;(gmods[lv]||[]).forEach((g,i)=>o.push(`<g class="gate${gsel===i?' sel':''}" data-i="${i}" transform="translate(${g.x} ${-g.z}) rotate(${gang(g)})"><title>Gate (added) at ${g.x}, ${g.z}</title><rect x="-.825" y="-.235" width="1.65" height=".47" rx=".06"/><circle cx="-.69" r=".13"/><circle cx=".69" r=".13"/></g>`));
+ o.push('<rect id="selrect" width="0" height="0"/></g>');svg.innerHTML=o.join('');drawGL();side()}
+function warnings(){const L=LEVELS[lv],m=mods[lv]||{},w=[],P=k=>L.items.filter(i=>i.kind==k).map(i=>[i,pos(lv,i)]),near=(p,q,d)=>Math.abs(p[0]-q[0])<d&&Math.abs(p[2]-q[2])<d;
+ const zones=P('zone'),plats=P('platform'),roads=L.items.filter(i=>i.kind=='road').map(i=>orig(i));
+ // on the road: looked up in the road area as it is now (it follows moved, deleted and added tiles), around the zone's middle
+ const ra=L.areas&&L.areas.road,ru=ra&&areaBits(lv,'road'),re=ra&&effArea(lv,'road'),onRoad=p=>{if(!ra)return roads.some(r=>near(r,p,.5));for(const dx of [-.15,0,.15])for(const dz of [-.15,0,.15]){const c=Math.round((p[0]+dx-ra.x)/ra.ns),rw=Math.round((p[2]+dz-ra.z)/ra.ns);if(c<0||rw<0||c>=ra.w||rw>=ra.d)continue;const i=rw*ra.w+c;if(re[i]!==undefined?re[i]:ru[i])return true}return false};
+ for(const [it,p] of plats){if(!m[it.id])continue;if(!zones.some(z=>near(z[1],p,.06)))w.push(label(lv,it)+' is not on a build zone. In the game every platform starts on one.');if(plats.some(q=>q[0]!==it&&near(q[1],p,.3)))w.push(label(lv,it)+' overlaps another platform.')}
+ for(const [it,p] of zones){if(!m[it.id])continue;if(onRoad(p))w.push(label(lv,it)+' is on the road.');if(zones.some(q=>q[0]!==it&&near(q[1],p,.5)))w.push(label(lv,it)+' overlaps another build zone.')}
+ const gs=typeof gscen=='function'?gscen(lv):null;for(const [it,p] of P('crate'))if(m[it.id]&&p[1]>GROUND+.011+(gs?Math.max(0,gs.F.ground(p[0],p[2])):0))w.push(label(lv,it)+' is '+p[1]+' m above the ground and will float. <button data-ground="'+it.id+'">Put on the ground</button>');
+ if(Object.keys(m).some(id=>{const i=item(lv,id);return i&&i.kind=='platform'})&&!fixed(lv))w.push('Platforms were moved, but random placement is still on for this level, so the game will ignore their new places.');
+
+ return w}
+function side(){const L=LEVELS[lv],it=sel!=null&&item(lv,sel),box=$('selbox');
+
+ const mo=models[lv]&&models[lv].objs,so=scen&&scen.l==lv&&sel==null&&group.size<2&&mo&&mo[scen.i];
+ if(so){const mates=so[2]?mo.filter(o=>o[2]==so[2]):[],by={};for(const o of mates)by[o[1]]=(by[o[1]]||0)+1;const nm=mo.reduce((a,o)=>Math.max(a,o[2]),0);
+  const un=unitOf(so),od=un&&(smods[lv]&&smods[lv][un[0]]?smods[lv][un[0]].d:[0,0,0]),oa=un&&smods[lv]&&smods[lv][un[0]]&&smods[lv][un[0]].a||0,canTurn=un&&un[0]>=0&&!isRoad(so,un),isGate=un&&/^(Path|Road)Blocker/.test(un[1]),tq=isGate?90:15,np=un?mo.filter(o=>o[7]==so[7]).length:1;
+  box.className='';box.innerHTML=`<b>${un?un[1]:so[0]}</b><div class="note">${so[1]!='Pathfinding'?'Scenery':un&&/^(Path|Road)Blocker/.test(un[1])?'Road blocker':'Road'} ${un?'(movable)':'(locked)'} · ${so[1]}${so[3]?' · far backdrop':''}${un&&np>1?' · '+np+' parts':''}<br>Clicked part: ${so[0]} · surface: ${so[6]||'unknown'}</div>`+
+   (un?['X','Z','Height'].map((n,i)=>`<div class="row"><label>${n}</label><input type="number" step="${i==2?.05:.1}" data-sx="${[0,2,1][i]}" value="${od[[0,2,1][i]]}"> m moved</div>`).join('')+(canTurn?`<div class="row"><label>Turned</label>${isGate?`<b>${oa}°</b>&nbsp;`:`<input type="number" step="15" id="sang" value="${oa}"> °`} <button id="sangl" title="Turn ${tq}° to the left">⟲ ${tq}°</button><button id="sangr" title="Turn ${tq}° to the right">⟳ ${tq}°</button></div>`:'')+'<div class="note">Drag the orange object on the map, or use the arrow keys. '+(so[1]!='Pathfinding'?'Its shadow on the ground and the hero and air areas stay where it was. Turning does not turn its shadow.':/^(Path|Road)Blocker/.test(un[1])?'This is a road blocker. Whether enemies are stopped at its new place is not tested on the headset yet.':'This is a road tile. Its route points and its part of the road area follow it automatically.')+'</div>'+'<div class="row">'+(un[0]<0||isRoad(so,un)?'<button id="srot">Turn 90°</button>':'')+(un[0]>=0&&(oa||od.some(v=>v))?'<button id="sback">Put back</button>':'')+'<button id="sdelb">Delete</button></div>':'')+(so[2]?
+   `<div style="margin:6px 0">Part of <b>combined model ${so[2]} of ${nm}</b>: merged with <b>${mates.length-1}</b> other objects, shown in <span style="color:#2a80ff;font-weight:700">blue</span>.</div><div class="note">In it: ${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join(', ')}.<br>The game stores all of these as one model. The object is stored as points inside that model; when you move it, the build shifts those points.</div>`
+   :`<div style="margin:6px 0"><b>Stands alone</b>: not merged with anything.</div><div class="note">It is stored as its own object with its own position, like a crate.</div>`);
+  if(un){box.querySelectorAll('input[data-sx]').forEach(i=>i.onchange=()=>{const q=od.slice(),v=parseFloat(i.value);if(isFinite(v)){q[+i.dataset.sx]=v;setScen(lv,un,+i.dataset.sx==1?q:gfix(lv,un,q,od))}});if($('sback'))$('sback').onclick=()=>{if(oa){pushS(lv);delete smods[lv][un[0]];if(!Object.keys(smods[lv]).length)delete smods[lv];persist();render()}else setScen(lv,un,[0,0,0])};if($('sang'))$('sang').onchange=()=>{const v=parseFloat($('sang').value);if(isFinite(v))setAng(lv,un,v)};if($('sangl')){const q=a=>isGate?Math.round(a/90)*90:a;$('sangl').onclick=()=>setAng(lv,un,q(oa-tq));$('sangr').onclick=()=>setAng(lv,un,q(oa+tq))}if($('srot'))$('srot').onclick=()=>un[0]<0?rotTile(lv,un[0]):turnUnit(lv,un);$('sdelb').onclick=()=>delUnit(lv,un)}}
+ else if(group.size>1){const ch=[...group].filter(id=>cur(lv,id));box.className='';box.innerHTML=`<b>${group.size} route points selected</b><div class="note">Drag one of them, or use the arrow keys, to move all. Click the map to clear the selection.</div>`+(ch.length?'<div class="row"><button id="back">Put these back</button></div>':'');
+  if(ch.length)$('back').onclick=()=>setMany(lv,ch.map(id=>[id,orig(item(lv,id))]))}
+ else if(it){const p=pos(lv,it),o=orig(it),ch=!same(p,o);box.className='';box.innerHTML=`<b>${label(lv,it)}</b><div class="note">${KIND[it.kind][0]}${KIND[it.kind][1]?'':' (locked)'}</div>`+
+  ['X','Height','Z'].map((n,i)=>`<div class="row"><label>${n}</label><input type="number" step="${i==1?.05:.5}" data-ax="${i}" value="${p[i]}" ${KIND[it.kind][1]?'':'disabled'}> m</div>`).sort((a,b)=>a.includes('Height')-b.includes('Height')).join('')+
+  `<div class="note">In the game: (${o[0]}, ${o[2]}), height ${o[1]}</div>`+(it.kind=='crate'?'<div class="note">Dragging a crate puts it on the ground (height '+GROUND+'). Change Height to put it on top of something.</div>':'')+(ch?'<div class="row"><button id="back">Put back</button></div>':'');
+  box.querySelectorAll('input').forEach(i=>i.onchange=()=>{const q=pos(lv,it).slice(),v=parseFloat(i.value);if(isFinite(v)){q[+i.dataset.ax]=v;setPos(lv,it.id,q)}});
+  if(ch)$('back').onclick=()=>setPos(lv,it.id,o)}
+ else{box.className='note';box.textContent='Click a platform, build zone, hidden crate, route point or the player start, then drag it. Arrow keys move it one step. Shift+drag selects several route points. Click a piece of scenery to select it, then drag it to move it.'}
+ $('warns').innerHTML=warnings().map(t=>`<div class="warn">${t}</div>`).join('');$('warns').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=item(lv,b.dataset.ground),q=pos(lv,i).slice();q[1]=GROUND;setPos(lv,i.id,q)});
+ $('fixed').checked=fixed(lv);
+ const ul=$('chg');ul.innerHTML='';let n=0;
+ for(const l of Object.keys(mods).map(Number).sort((a,b)=>a-b))for(const id in mods[l]){const i=item(l,id);if(!i||i.kind=='node')continue;n++;const p=mods[l][id],li=document.createElement('li');li.className='c';
+  li.innerHTML=`<span>L${l} · ${label(l,i)}: (${i.x}, ${i.z}) → (${p[0]}, ${p[2]})${p[1]!=i.y?', height '+p[1]:''}</span><button title="Put back">×</button>`;
+  li.onclick=()=>{if(l!=lv){lv=l;$('level').value=l;fit()}sel=i.id;persist();render()};li.querySelector('button').onclick=e=>{e.stopPropagation();setPos(l,i.id,orig(i))};ul.appendChild(li)}
+ for(const l of Object.keys(mods).map(Number).sort((a,b)=>a-b)){const ids=Object.keys(mods[l]).filter(id=>{const i=item(l,id);return i&&i.kind=='node'});if(!ids.length)continue;n++;const li=document.createElement('li');li.className='c';
+  li.innerHTML=`<span>L${l} · ${ids.length} route point${ids.length>1?'s':''} moved</span><button title="Put back">×</button>`;li.onclick=()=>{if(l!=lv){lv=l;$('level').value=l;fit()}sel=null;group=new Set(ids.map(Number));persist();render()};
+  li.querySelector('button').onclick=e=>{e.stopPropagation();setMany(l,ids.map(id=>[+id,orig(item(l,id))]))};ul.appendChild(li)}
+ for(const l of Object.keys(smods).map(Number).sort((a,b)=>a-b))for(const tid in smods[l]){n++;const m=smods[l][tid],li=document.createElement('li');li.className='c';
+  li.innerHTML=`<span>L${l} · ${m.n}: ${m.src?'at '+r3(m.f[0]+m.d[0])+', '+r3(m.f[2]+m.d[2])+(m.rot?', turned '+90*m.rot+'°':''):'moved '+m.d[0]+', '+m.d[2]+(m.d[1]?', height '+m.d[1]:'')+(m.a?', turned '+m.a+'°':'')}</span><button title="${m.src?'Remove':'Put back'}">×</button>`;
+  li.onclick=()=>{if(l!=lv){lv=l;$('level').value=l;fit()}sel=null;group.clear();const mm=models[l],i=mm&&mm.objs?mm.objs.findIndex(o=>o[7]>=0&&mm.units[o[7]][0]==tid):-1;scen=i>=0?{l,i}:null;persist();render()};
+  li.querySelector('button').onclick=e=>{e.stopPropagation();if(m.src)delUnit(l,[+tid,m.n,...m.f]);else if(m.a){pushS(l);delete smods[l][tid];if(!Object.keys(smods[l]).length)delete smods[l];persist();render()}else setScen(l,[+tid,m.n,...m.f],[0,0,0])};ul.appendChild(li)}
+ for(const l of Object.keys(sdel).map(Number).sort((a,b)=>a-b))for(const tid in sdel[l]){n++;const li=document.createElement('li');li.className='c';li.innerHTML=`<span>L${l} · ${sdel[l][tid].n}: deleted</span><button title="Put back">×</button>`;
+  li.onclick=()=>{if(l!=lv){lv=l;$('level').value=l;sel=null;fit();persist();render()}};li.querySelector('button').onclick=e=>{e.stopPropagation();undelete(l,tid)};ul.appendChild(li)}
+ for(const l in LEVELS){if(!smods[l]&&!sdel[l])continue;const ar=autoRoute(l);if(!ar.mv.size&&!ar.del.size&&!ar.add.length)continue;const li=document.createElement('li');li.className='c';const av=Object.values(autoArea(l)),ao=av.filter(x=>x).length;li.innerHTML=`<span>L${l} · route follows the tiles: ${ar.mv.size} points moved, ${ar.add.length} added, ${ar.del.size} deleted; road area: ${ao} cells opened, ${av.length-ao} closed</span>`;ul.appendChild(li)}
+ for(const l of Object.keys(amods).map(Number).sort((a,b)=>a-b))for(const nm in amods[l]){const v=Object.values(amods[l][nm]),op=v.filter(x=>x).length,cl=v.length-op;if(!v.length)continue;n++;const li=document.createElement('li');li.className='c';
+  li.innerHTML=`<span>L${l} · ${nm} area: ${op} cells opened, ${cl} closed</span><button title="Put back">×</button>`;li.onclick=()=>{if(l!=lv){lv=l;$('level').value=l;sel=null;fit();persist();render()}};
+  li.querySelector('button').onclick=e=>{e.stopPropagation();undo.push([{l,a:nm,cells:Object.entries(amods[l][nm]).map(([i,p])=>[+i,p])}]);amods[l][nm]={};areaTidy(l);persist();render()};ul.appendChild(li)}
+ for(const l of Object.keys(lmods).map(Number).sort((a,b)=>a-b)){n++;const li=document.createElement('li');li.className='c';const cs=LEVELS[l].floor?LEVELS[l].floor.w/FRES:0;li.innerHTML=`<span>L${l} · floor light changed: ${r3(lmods[l].reduce((a,r)=>a+r[1],0)*cs*cs)} m²</span><button title="Put back">×</button>`;
+  li.onclick=()=>{if(l!=lv){lv=l;$('level').value=l;sel=null;fit();persist();render()}};li.querySelector('button').onclick=e=>{e.stopPropagation();delete lmods[l];lightSync(l);undo=undo.filter(u=>!(u[0].li&&u[0].l==l));persist();render()};ul.appendChild(li)}
+ for(const l of Object.keys(fmods).map(Number).sort((a,b)=>a-b)){n++;const li=document.createElement('li');li.className='c';const cs=LEVELS[l].floor?LEVELS[l].floor.w/FRES:0;li.innerHTML=`<span>L${l} · floor painted: ${r3(fmods[l].reduce((a,r)=>a+r[1],0)*cs*cs)} m²</span><button title="Put back">×</button>`;
+  li.onclick=()=>{if(l!=lv){lv=l;$('level').value=l;sel=null;fit();persist();render()}};li.querySelector('button').onclick=e=>{e.stopPropagation();delete fmods[l];floorSync(l);undo=undo.filter(u=>!(u[0].fl&&u[0].l==l));persist();render()};ul.appendChild(li)}
+ for(const l in LEVELS)if(fixed(l)){n++;const li=document.createElement('li');li.className='c';li.innerHTML=`<span>L${l} · platforms start where the map shows them</span>`;li.onclick=()=>{if(l!=lv){lv=+l;$('level').value=l;sel=null;fit();persist();render()}};ul.appendChild(li)}
+ const golv=l=>{if(l!=lv){lv=l;$('level').value=l;sel=null;fit();persist();render()}};
+ for(const l of Object.keys(wmods).map(Number).sort((a,b)=>a-b)){n++;const li=document.createElement('li');li.className='c';const st=wmods[l];li.innerHTML=`<span>L${l} · waves changed: ${new Set(st.map(s=>s[1])).size} waves, ${st.reduce((a,s)=>a+s[7],0)} enemies</span><button title="Put back">×</button>`;li.onclick=()=>golv(l);li.querySelector('button').onclick=e=>{e.stopPropagation();wpush(l);delete wmods[l];persist();render()};ul.appendChild(li)}
+ for(const l of Object.keys(gmods).map(Number).sort((a,b)=>a-b))gmods[l].forEach((g,i)=>{n++;const li=document.createElement('li');li.className='c';li.innerHTML=`<span>L${l} · gate added at ${g.x}, ${g.z}${g.y?', height '+g.y:''}${gang(g)?', turned '+gang(g)+'°':''}</span><button title="Remove">×</button>`;li.onclick=()=>golv(l);li.querySelector('button').onclick=e=>{e.stopPropagation();gpush(l);gmods[l].splice(i,1);if(!gmods[l].length)delete gmods[l];gsel=null;persist();render()};ul.appendChild(li)});
+ for(const l of Object.keys(mmods).map(Number).sort((a,b)=>a-b)){n++;const li=document.createElement('li');li.className='c';li.innerHTML=`<span>L${l} · starting money: ${LEVELS[l].waves.money} → ${mmods[l]}</span><button title="Put back">×</button>`;li.onclick=()=>golv(l);li.querySelector('button').onclick=e=>{e.stopPropagation();wpush(l);delete mmods[l];persist();render()};ul.appendChild(li)}
+// an added gate is selected: its box replaces whatever the Selected box showed (the rest of this function still runs)
+ if(gsel!=null&&(gmods[lv]||[])[gsel]){const G=gmods[lv][gsel],ch=f=>{gpush(lv);f();persist();render()};box.className='';box.innerHTML=`<b>Gate (added)</b><div class="note">Road blocker (movable) · copy of the gate of level 12</div>`+[['X','x',.1],['Z','z',.1],['Height','y',.05]].map(([n,k,st])=>`<div class="row"><label>${n}</label><input type="number" step="${st}" data-gk="${k}" value="${G[k]||0}"> m</div>`).join('')+`<div class="row"><label>Turned</label><b id="gang">${gang(G)}°</b>&nbsp; <button id="gangl" title="A quarter turn to the left">⟲ 90°</button><button id="gangr" title="A quarter turn to the right">⟳ 90°</button></div><div class="note">Drag the gate on the map, or use the arrow keys. Turn it so that the bar lies across the road.</div><div class="row"><button id="gdel">Delete</button></div>`;
+  box.querySelectorAll('input[data-gk]').forEach(i=>i.onchange=()=>{const v=parseFloat(i.value);if(isFinite(v))ch(()=>{G[i.dataset.gk]=r3(v);if(!G.y)delete G.y})});$('gangl').onclick=()=>ch(()=>gset(G,gang(G)-90));$('gangr').onclick=()=>ch(()=>gset(G,gang(G)+90));$('gdel').onclick=()=>ch(()=>{gmods[lv].splice(gsel,1);if(!gmods[lv].length)delete gmods[lv];gsel=null})}
+ $('nchg').textContent=n?'('+n+')':'';if(!n)ul.innerHTML='<li class="note">No changes yet.</li>';$('undo').disabled=!undo.length;$('save').disabled=!n;wavesUI()}
+function wpt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform($('gnd').getScreenCTM().inverse());return [q.x,-q.y]}
+function vpt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return [q.x,q.y]}
+function step(it){const s=$('snap').value;return s=='auto'?(it.kind=='platform'||it.kind=='zone'?1:.05):+s}
+function live(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})}
+const snapv=(v,s)=>s?Math.round(v/s)*s:v;
+svg.addEventListener('contextmenu',e=>e.preventDefault());
+svg.addEventListener('pointerdown',e=>{const g=tab=='road'||tab=='floor'||tab=='light'?null:e.target.closest('g.it'),w=wpt(e);svg.setPointerCapture(e.pointerId);if(g)scen=null;
+ {const gg=e.target.closest('g.gate');if(gg&&e.button==0&&!e.shiftKey&&tab!='floor'&&tab!='light'&&!PA()){gsel=+gg.dataset.i;sel=null;scen=null;group.clear();const G=gmods[lv][gsel];drag={gate:gsel,w0:w,o0:[G.x,G.z],moved:false,json:JSON.stringify(gmods[lv])};render();svg.style.cursor='move';return}if(e.button==0&&gsel!=null&&tab!='floor'&&tab!='light'&&!PA()){gsel=null;render()}}
+ if(e.button==2){drag={rot:1,cx:e.clientX,a0:ang};svg.style.cursor='ew-resize';return}
+ if(tab=='light'&&e.button==0&&!e.shiftKey){if(lightOn()){drag={lpaint:1,fa:new Map(),last:null};if($('ltool').value=='move')lightGrab(w);else lightLine(w)}return}
+ if(tab=='floor'&&e.button==0&&!e.shiftKey){if(floorOn()){drag={fpaint:1,fa:new Map(),last:null};floorLine(w)}return}
+ if(PA()&&e.button==0&&!e.shiftKey){drag={paint:1,cells:[],last:null,nm:AREA[PA()][0]};paintLine(w);return}
+ if(g&&item(lv,g.dataset.id).kind=='node'){const it=item(lv,g.dataset.id);
+  if(e.shiftKey){sel=null;group.has(it.id)?group.delete(it.id):group.add(it.id);render();return}
+  if(!group.has(it.id)){group.clear();sel=it.id}else if(group.size>1)sel=null;
+  const ids=group.size>1?[...group]:[it.id];drag={grp:ids.map(id=>[id,pos(lv,item(lv,id)).slice(),cur(lv,id)]),w0:w,s:step(it),moved:false};render()}
+ else if(!g&&e.shiftKey){drag={rect:1,a:w,b:w}}
+ else if(!g&&e.button==0&&scen&&scen.l==lv&&models[lv]&&unitOf(models[lv].objs[scen.i])&&(()=>{const h=pickAt(e);return h&&models[lv].objs[h.i][7]==models[lv].objs[scen.i][7]})()){const u=unitOf(models[lv].objs[scen.i]),o0=(smods[lv]&&smods[lv][u[0]]?smods[lv][u[0]].d:[0,0,0]).slice();drag={sc:1,u,tid:u[0],w0:w,o0,off:o0.slice(),moved:false,road:isRoad(models[lv].objs[scen.i],u)};svg.style.cursor='move'}
+ else if(g){group.clear();const it=item(lv,g.dataset.id);sel=it.id;if(KIND[it.kind][1]){const p=pos(lv,it);drag={it,g,dx:p[0]-w[0],dz:p[2]-w[1],p:p.slice(),moved:false}}render();if(drag)drag.g=svg.querySelector(`g.it[data-id="${it.id}"]`)}
+ else{drag={pan:1,cx:e.clientX,cy:e.clientY,vx:view.x,vy:view.y,moved:false};svg.style.cursor='grabbing'}});
+svg.addEventListener('pointermove',e=>{const w=wpt(e);$('coords').textContent='X '+w[0].toFixed(2)+'   Z '+w[1].toFixed(2);if(!drag)return;
+ if(drag.gate!==undefined){const G=gmods[lv][drag.gate],st=+$('snap').value||.05,nx=r3(drag.o0[0]+snapv(w[0]-drag.w0[0],st)),nz=r3(drag.o0[1]+snapv(w[1]-drag.w0[1],st));if(nx!=G.x||nz!=G.z){G.x=nx;G.z=nz;drag.moved=true;const el=svg.querySelector(`g.gate[data-i="${drag.gate}"]`);if(el)el.setAttribute('transform',`translate(${nx} ${-nz}) rotate(${gang(G)})`);drawGL()}return}
+
+ if(drag.rot){setCam(drag.a0+(e.clientX-drag.cx)*.4,flat);return}
+ if(drag.fpaint){floorLine(w);return}
+ if(drag.lpaint){if(drag.mv)lightMove(w);else lightLine(w);return}
+ if(drag.paint){paintLine(w);return}
+ if(drag.sc){const st=+$('snap').value||($('snap').value=='auto'?(drag.road?1:.05):0),dx=r3(drag.o0[0]+snapv(w[0]-drag.w0[0],st)),dz=r3(drag.o0[2]+snapv(w[1]-drag.w0[1],st));if(dx!=drag.off[0]||dz!=drag.off[2]){drag.off=gfix(lv,drag.u,[dx,drag.o0[1],dz],drag.o0);drag.moved=true;drawGL()}return}
+ if(drag.grp){const dx=r3(snapv(w[0]-drag.w0[0],drag.s)),dz=r3(snapv(w[1]-drag.w0[1],drag.s));if(dx!==drag.dx||dz!==drag.dz){drag.dx=dx;drag.dz=dz;drag.moved=true;for(const [id,p] of drag.grp)put(lv,id,[p[0]+dx,p[1],p[2]+dz]);live()}}
+ else if(drag.rect){drag.b=w;const r=$('selrect'),a=drag.a;r.setAttribute('x',Math.min(a[0],w[0]));r.setAttribute('y',-Math.max(a[1],w[1]));r.setAttribute('width',Math.abs(a[0]-w[0]));r.setAttribute('height',Math.abs(a[1]-w[1]))}
+ else if(drag.pan){const k=view.w/svg.clientWidth,k2=view.h/svg.clientHeight,s=Math.max(k,k2);view.x=drag.vx-(e.clientX-drag.cx)*s;view.y=drag.vy-(e.clientY-drag.cy)*s;drag.moved=true;applyView()}
+ else{const s=step(drag.it),x=r3(snapv(w[0]+drag.dx,s)),z=r3(snapv(w[1]+drag.dz,s));if(x!=drag.p[0]||z!=drag.p[2]){drag.p[0]=x;drag.p[2]=z;drag.moved=true;drag.g.setAttribute('transform',`translate(${x} ${-z})`);drawGL()}}});
+function up(e){if(!drag)return;const d=drag;drag=null;svg.style.cursor=tab=='floor'||tab=='light'||PA()?'crosshair':'';if(d.rot){render();return}if(d.gate!==undefined){if(d.moved){undo.push([{l:lv,g:d.json}]);persist()}render();return}if(d.lpaint){const P=lights[lv].P;d.cells=[...d.fa].filter(([i,r])=>r.p!=P[i]).map(([i,r])=>[i,r.p]);if(d.cells.length){undo.push([{l:lv,li:d.cells}]);lightRuns(lv);persist()}render();return}if(d.fpaint){const P=floors[lv].P;d.cells=[...d.fa].filter(([i,r])=>r.p!=P[i]).map(([i,r])=>[i,r.p]);if(d.cells.length){undo.push([{l:lv,fl:d.cells}]);floorRuns(lv);persist()}render();return}if(d.paint){if(d.cells.length)undo.push([{l:lv,a:d.nm,cells:d.cells}]);areaTidy(lv);persist();render();return}if(d.sc){if(d.moved)setScen(lv,d.u,d.off);else render();return}
+ if(d.grp){if(d.moved){undo.push(d.grp.map(([id,p,prev])=>({l:lv,id,prev})));persist()}render();return}
+ if(d.rect){const a=d.a,b=d.b,x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),z0=Math.min(a[1],b[1]),z1=Math.max(a[1],b[1]);group=new Set(hide.route?[]:LEVELS[lv].items.filter(i=>{if(i.kind!='node')return false;const p=pos(lv,i);return p[0]>=x0&&p[0]<=x1&&p[2]>=z0&&p[2]<=z1}).map(i=>i.id));sel=group.size==1?[...group][0]:null;render();return}
+ if(d.pan){if(!d.moved){const s=pickAt(e);if(s||scen||sel!=null||group.size){sel=null;group.clear();scen=s;render()}}}else if(d.moved){if(d.it.kind=='crate')d.p[1]=GROUND;setPos(lv,d.it.id,d.p)}}
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+svg.addEventListener('wheel',e=>{e.preventDefault();const w=vpt(e),f=e.deltaY>0?1.15:1/1.15;if(view.w*f<2||view.w*f>400)return;view.x=w[0]-(w[0]-view.x)*f;view.y=w[1]-(w[1]-view.y)*f;view.w*=f;view.h*=f;applyView()},{passive:false});
+document.addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='SELECT')return;
+ if((e.ctrlKey||e.metaKey)&&e.key=='z'){e.preventDefault();$('undo').click();return}
+ if(e.key=='q'||e.key=='Q'){setCam(ang-15,flat);return}if(e.key=='e'||e.key=='E'){setCam(ang+15,flat);return}
+ const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(d){const t=Math.round(ang/90)*Math.PI/2,c=Math.round(Math.cos(t)),s=Math.round(Math.sin(t)),a=d[0],b=d[1];d[0]=a*c+b*s;d[1]=-a*s+b*c}
+ if(d&&group.size>1){e.preventDefault();const s=+$('snap').value||.05;setMany(lv,[...group].map(id=>{const p=pos(lv,item(lv,id)).slice();p[0]+=d[0]*s;p[2]+=d[1]*s;return [id,p]}));return}
+ if(d&&gsel!=null&&(gmods[lv]||[])[gsel]){e.preventDefault();gpush(lv);const G=gmods[lv][gsel],st=+$('snap').value||.05;G.x=r3(G.x+d[0]*st);G.z=r3(G.z+d[1]*st);persist();render();return}
+ if(d&&sel==null&&scen&&scen.l==lv&&models[lv]&&unitOf(models[lv].objs[scen.i])){e.preventDefault();const u=unitOf(models[lv].objs[scen.i]),q=(smods[lv]&&smods[lv][u[0]]?smods[lv][u[0]].d:[0,0,0]).slice(),st=+$('snap').value||(isRoad(models[lv].objs[scen.i],u)?1:.05);const q0=q.slice();q[0]+=d[0]*st;q[2]+=d[1]*st;setScen(lv,u,gfix(lv,u,q,q0));return}
+ if(!d||sel==null)return;const it=item(lv,sel);if(!it||!KIND[it.kind][1])return;e.preventDefault();
+ const s=step(it)||.05,p=pos(lv,it).slice();p[0]+=d[0]*s;p[2]+=d[1]*s;if(it.kind=='crate')p[1]=GROUND;setPos(lv,it.id,p)});
+$('undo').onclick=()=>{const us=undo.pop();if(!us)return;const l=us[0].l;if(l!=lv){lv=l;$('level').value=lv;group.clear();sel=null;fit()}if(us[0].all){restoreAll(l,us[0].all);return}if(us[0].w!==undefined){const [a,b]=JSON.parse(us[0].w);if(a)wmods[l]=a;else delete wmods[l];if(b===null)delete mmods[l];else mmods[l]=b;persist();render();return}if(us[0].g!==undefined){const v=JSON.parse(us[0].g);if(v)gmods[l]=v;else delete gmods[l];persist();render();return}if(us[0].snap){restoreS(l,us[0].snap);scen=null;persist();render();return}if(us[0].s){setScen(l,us[0].s,us[0].prev||[0,0,0],true);return}if(us[0].li){const L=lights[l];if(L&&L.ready){for(const [i,p] of us[0].li.slice().reverse()){L.P[i]=p;lightCol(L,i)}L.dirty=true;lightRuns(l)}persist();render();return}if(us[0].fl){const F=floors[l];if(F&&F.ready){for(const [i,p] of us[0].fl.slice().reverse()){F.P[i]=p;floorCol(F,i)}F.dirty=true;floorRuns(l)}persist();render();return}if(us[0].a){const ov=(amods[l]=amods[l]||{})[us[0].a]=amods[l][us[0].a]||{};for(const [i,p] of us[0].cells.slice().reverse()){if(p===undefined)delete ov[i];else ov[i]=p}areaTidy(l);persist();render();return}setMany(l,us.map(u=>[u.id,u.prev||orig(item(l,u.id))]),true)};
+$('fit').onclick=fit;$('rotl').onclick=()=>setCam(ang-15,flat);$('rotr').onclick=()=>setCam(ang+15,flat);$('tilt').onclick=()=>setCam(ang,!flat);window.addEventListener('resize',drawGL);
+// the right column's left edge can be dragged; the width is remembered
+{const g=$('grip'),as=document.querySelector('aside'),place=()=>{const r=as.getBoundingClientRect();g.style.left=r.left+'px';g.style.top=r.top+'px';g.style.height=r.height+'px'},setW=w=>{w=Math.max(300,Math.min(window.innerWidth-320,w));document.body.style.setProperty('--side',w+'px');place();drawGL();return w};
+ let w0=520;try{w0=+localStorage.getItem(KEY+'.side')||520}catch(e){}w0=setW(w0);window.addEventListener('resize',()=>setW(w0));
+ g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);g.classList.add('on');e.preventDefault()};g.onpointermove=e=>{if(g.classList.contains('on'))w0=setW(window.innerWidth-e.clientX)};g.onpointerup=g.onpointercancel=()=>{if(!g.classList.contains('on'))return;g.classList.remove('on');try{localStorage.setItem(KEY+'.side',w0)}catch(e){}render()}}
+// ---- waves: wmods[l] = the level's whole list of enemy groups when changed, mmods[l] = its starting money when changed.
+// A group is [streamId, wave, enemyId, spawnerId, isSubStream, startTime ms, period ms, amount, health, shield, reward], as in the game's file.
+const WK=['streamId','wave','enemyId','spawnerId','isSubStream','startTime','period','amount','health','shield','reward'],CARRY=/^(Pyramid|Dropship|Splitter|Boss_01|Boss_02)$/,LONER=/^Corruptor$/;
+const wv=l=>wmods[l]||LEVELS[l].waves.streams,wmoney=l=>mmods[l]!==undefined?mmods[l]:LEVELS[l].waves.money,EDEF={};
+{for(const e of ENEMIES.list)EDEF[e[0]]={hp:e[1],sh:e[2],rw:0,n:0};const c={};for(const l in LEVELS)for(const s of LEVELS[l].waves.streams)if(s[10]){const k=s[2]+'|'+s[10];c[k]=(c[k]||0)+1}for(const k in c){const [e,r]=k.split('|');if(EDEF[e]&&c[k]>EDEF[e].n){EDEF[e].n=c[k];EDEF[e].rw=+r}}}
+let EPIC={};window.IGE=d=>{EPIC=d;enemyList();if($('wlist')){$('wlist').dataset.k='';wavesUI()}};{const sc=document.createElement('script');sc.src='data/models/enemies.js';document.head.appendChild(sc)}
+function enemyList(){const used=new Set(wv(lv).map(s=>s[2]));$('elist').innerHTML=ENEMIES.list.map(e=>`<div class="en" title="${used.has(e[0])?'Used in this level':'Not used in this level'}"${used.has(e[0])?'':' style="opacity:.6"'}>${EPIC[e[0]]?`<img src="${EPIC[e[0]]}" alt="">`:'<i>no picture</i>'}<div><b>${e[0].replace(/_/g,' ')}</b>${CARRY.test(e[0])?'<br>Carrier':''}<br>Health ${e[1]}<br>Shield ${e[2]}<br>Speed ${Math.round(e[3]*100)/100}<br>Money ${EDEF[e[0]].rw}</div></div>`).join('')}
+function wpush(l){undo.push([{l,w:JSON.stringify([wmods[l]||null,mmods[l]===undefined?null:mmods[l]])}])}
+function wset(l,st){st=st.slice().sort((a,b)=>a[1]-b[1]);if(JSON.stringify(st)==JSON.stringify(LEVELS[l].waves.streams))delete wmods[l];else wmods[l]=st;persist();render()}
+const wnew=l=>Math.max(9000,...wv(l).map(s=>s[0]))+1,mmss=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function wavesUI(){const box=$('wlist');if(!box||tab!='wave')return;const st=wv(lv),key=lv+'|'+wmoney(lv)+'|'+JSON.stringify(st);if(box.dataset.k===key)return;box.dataset.k=key;$('wmoney').value=wmoney(lv);enemyList();
+ const ns=LEVELS[lv].items.filter(i=>i.kind=='spawn').length,maxsp=Math.max(1,ns,...st.filter(s=>!s[4]).map(s=>s[3])),waves=[...new Set(st.map(s=>s[1]))].sort((a,b)=>a-b),par=new Set(st.filter(s=>s[4]).map(s=>s[3])),carr=st.filter(s=>CARRY.test(s[2])||par.has(s[0]));
+ $('wsum').textContent=`${LEVELS[lv].type||''} level · ${waves.length} wave${waves.length>1?'s':''} · ${st.length} groups · ${st.reduce((a,s)=>a+s[7],0)} enemies`+(wmods[lv]?' · changed':'');
+ box.innerHTML=waves.map((w,wi)=>{const ss=st.filter(s=>s[1]==w).sort((a,b)=>a[5]-b[5]),dur=Math.max(0,...ss.filter(s=>!s[4]).map(s=>s[5]+s[6]*(s[7]-1)));
+  return `<div class="wv" data-w="${w}"><div class="wh"><b>Wave ${w}</b><span class="note">${ss.reduce((a,s)=>a+s[7],0)} enemies · the last one starts at ${mmss(dur)}</span><span class="wb"><button data-a="up" title="Move this wave earlier" ${wi?'':'disabled'}>↑</button><button data-a="dn" title="Move this wave later" ${wi<waves.length-1?'':'disabled'}>↓</button><button data-a="dup" title="Add a copy of this wave after it">Copy</button><button data-a="del" title="Delete this wave" ${waves.length>1?'':'disabled'}>Delete</button></span></div><table><tr><th>#</th><th>Enemy</th><th>Comes from</th><th>Start s</th><th>Every s</th><th>Count</th><th>Health</th><th>Shield</th><th>Money</th><th></th></tr>`+
+   ss.map(s=>`<tr data-id="${s[0]}"><td class="note">${s[0]}</td><td><div class="we">${EPIC[s[2]]?`<img src="${EPIC[s[2]]}" alt="">`:''}<select data-f="2">${ENEMIES.list.map(e=>`<option${e[0]==s[2]?' selected':''}>${e[0]}</option>`).join('')}</select></div></td><td><select data-f="3">${Array.from({length:maxsp},(_,i)=>`<option value="s${i+1}"${!s[4]&&s[3]==i+1?' selected':''}>Spawn ${i+1}</option>`).join('')}${carr.filter(c=>c[0]!=s[0]).map(c=>`<option value="p${c[0]}"${s[4]&&s[3]==c[0]?' selected':''}>#${c[0]} ${c[2]}</option>`).join('')}</select></td>`+[5,6].map(f=>`<td><input type="number" min="0" step="0.5" data-f="${f}" value="${s[f]/1000}"></td>`).join('')+[7,8,9,10].map(f=>`<td><input type="number" min="${f==7?1:0}" step="1" data-f="${f}" value="${s[f]}"></td>`).join('')+`<td><button data-a="rm" title="Remove this group">×</button></td></tr>`).join('')+`</table><button data-a="add">Add a group of enemies</button></div>`}).join('')}
+$('wlist').addEventListener('change',e=>{const t=e.target,tr=t.closest('tr[data-id]');if(!tr||!t.dataset.f)return;const id=+tr.dataset.id,f=+t.dataset.f,st=wv(lv).map(s=>s.slice()),s=st.find(x=>x[0]==id);if(!s)return;wpush(lv);
+ if(f==2){s[2]=t.value;const d=EDEF[s[2]];if(d){s[8]=d.hp;s[9]=d.sh;s[10]=s[4]?0:d.rw}}else if(f==3){s[4]=t.value[0]=='p'?1:0;s[3]=+t.value.slice(1);if(s[4])s[10]=0}
+ else{let v=parseFloat(t.value);if(!isFinite(v)||v<0)v=0;s[f]=f<7?Math.round(v*1000):Math.max(f==7?1:0,Math.round(v))}$('wlist').dataset.k='';wset(lv,st)});
+$('wlist').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,w=+b.closest('.wv').dataset.w;let st=wv(lv).map(s=>s.slice());
+ if(a=='rm'){const id=+b.closest('tr').dataset.id,me=st.find(s=>s[0]==id);if(!me[4]&&st.filter(s=>s[1]==w&&!s[4]).length<2){alert('A wave needs at least one group that comes from a spawn point. Delete the wave instead.');return}const gone=new Set([id]);for(let ch=true;ch;){ch=false;for(const s of st)if(s[4]&&gone.has(s[3])&&!gone.has(s[0])){gone.add(s[0]);ch=true}}st=st.filter(s=>!gone.has(s[0]))}
+ else if(a=='add'){const ss=st.filter(s=>s[1]==w),own=ss.filter(s=>!s[4]).sort((a,b)=>a[5]-b[5]),last=own[own.length-1],n=last.slice();n[0]=wnew(lv);n[5]=last[5]+last[6]*last[7];st.splice(st.indexOf(ss[ss.length-1])+1,0,n)}
+ else if(a=='del'){st=st.filter(s=>s[1]!=w);for(const s of st)if(s[1]>w)s[1]--}
+ else if(a=='dup'){let id=wnew(lv);const map={},cp=st.filter(s=>s[1]==w).map(s=>{const n=s.slice();map[s[0]]=n[0]=id++;return n});for(const s of st)if(s[1]>w)s[1]++;for(const n of cp){n[1]=w+1;if(n[4]&&map[n[3]])n[3]=map[n[3]]}st=st.concat(cp)}
+ else if(a=='up'||a=='dn'){const ws=[...new Set(st.map(s=>s[1]))].sort((x,y)=>x-y),o=ws[ws.indexOf(w)+(a=='up'?-1:1)];if(o===undefined)return;for(const s of st)s[1]=s[1]==w?o:s[1]==o?w:s[1]}
+ else return;wpush(lv);wset(lv,st)});
+$('wadd').onclick=()=>{const st=wv(lv).map(s=>s.slice()),w=Math.max(...st.map(s=>s[1])),src=st.filter(s=>s[1]==w);let id=wnew(lv);const map={},cp=src.map(s=>{const n=s.slice();map[s[0]]=n[0]=id++;n[1]=w+1;return n});for(const n of cp)if(n[4]&&map[n[3]])n[3]=map[n[3]];wpush(lv);wset(lv,st.concat(cp))};
+$('wmoney').onchange=()=>{let v=Math.round(+$('wmoney').value);if(!isFinite(v)||v<0)v=0;v=Math.min(9999999,v);wpush(lv);if(v==LEVELS[lv].waves.money)delete mmods[lv];else mmods[lv]=v;$('wlist').dataset.k='';persist();render()};
+$('fixed').onchange=()=>{opts[lv]=$('fixed').checked;persist();render()};
+$('gadd').onclick=()=>addGate(lv);
+$('resetlv').onclick=()=>{if((mods[lv]||smods[lv]||sdel[lv]||fmods[lv]||lmods[lv]||amods[lv]||wmods[lv]||gmods[lv]||mmods[lv]!==undefined||opts[lv]!==undefined)&&confirm('Put everything of level '+lv+' back as the game has it?')){delete wmods[lv];delete mmods[lv];delete gmods[lv];delete mods[lv];delete smods[lv];delete sdel[lv];delete fmods[lv];floorSync(lv);delete lmods[lv];lightSync(lv);scen=null;delete amods[lv];areaTidy(lv);for(const k in AREA)delete aimg[lv+k];delete opts[lv];undo=[];group.clear();persist();render()}};
+$('resetall').onclick=()=>{if((Object.keys(mods).length||Object.keys(smods).length||Object.keys(sdel).length||Object.keys(fmods).length||Object.keys(lmods).length||Object.keys(amods).length||Object.keys(wmods).length||Object.keys(mmods).length||Object.keys(gmods).length||Object.keys(opts).length)&&confirm('Put everything of all levels back?')){wmods={};mmods={};gmods={};mods={};smods={};sdel={};fmods={};for(const l in floors)floorSync(l);lmods={};for(const l in lights)lightSync(l);scen=null;amods={};for(const k in aimg)delete aimg[k];opts={};undo=[];group.clear();persist();render()}};
+$('name').onchange=persist;
+function setTab(t){tab=t;document.querySelector('aside').classList.toggle('wtab',t=='wave'||t=='make');document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));document.querySelectorAll('aside .tab').forEach(d=>d.style.display=d.dataset.t==t?'':'none');
+ const pa=$('parea');if(t=='area'){if(!pa.value)pa.value='aroad'}else pa.value='';pa.onchange();if(t=='floor'||t=='light'){svg.style.cursor='crosshair';sel=null;scen=null;group.clear();if(t=='light'&&(hide.fsh||hide.floor)){for(const k of ['fsh','floor']){hide[k]=false;const c=document.querySelector('#layers input[data-k="'+k+'"]');if(c)c.checked=true}}render()}}
+$('lfol').checked=lfol;$('lfol').onchange=()=>{lfol=$('lfol').checked;try{localStorage.setItem(KEY+'.lfol',lfol?'1':'0')}catch(e){}persist();render()};
+document.querySelectorAll('.lpre').forEach(b=>b.onclick=()=>{$('lcol').value=b.dataset.c;$('ltool').value='col'});
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+$('parea').onchange=()=>{const k=PA();if(k||tab=='area')for(const q of ['aroad','ahero','aair']){const cb=document.querySelector(`#layers input[data-k="${q}"]`);if(cb&&cb.checked!=(q==k))cb.click()}if(k){sel=null;scen=null;group.clear()}svg.style.cursor=k?'crosshair':'';render()};
+// floor: the terrain's paint map. floors[l] comes from data/models/floor_NN.js; fmods[l]=[[first cell,count,material],...] are the painted cells
+const FRES=512,floors={};let fsel=0;const floorOn=()=>!!(floors[lv]&&floors[lv].ready&&!hide.floor);
+// F.P[i] is -1 for an unpainted cell, else the cell's four weights packed in one number (first material in the highest byte)
+const ONE=[0xFF000000,0xFF0000,0xFF00,0xFF],fpack=(a,b,c,d)=>((a<<24)|(b<<16)|(c<<8)|d)>>>0;
+function floorCol(F,i){const p=F.P[i],o=i*4,im=F.img;if(p>=0){im[o]=p>>>24;im[o+1]=(p>>>16)&255;im[o+2]=(p>>>8)&255;im[o+3]=p&255}else{im[o]=F.base[o];im[o+1]=F.base[o+1];im[o+2]=F.base[o+2];im[o+3]=F.base[o+3]}}
+function floorSync(l){const F=floors[l];if(!F||!F.ready)return;F.P.fill(-1);for(const [s,c,k] of fmods[l]||[]){if(typeof k=='string'){for(let j=0;j<c;j++)F.P[s+j]=parseInt(k.substr(8*j,8),16)}else if(F.layers[k])F.P.fill(ONE[k],s,s+c)}for(let i=0;i<FRES*FRES;i++)floorCol(F,i);F.dirty=true}
+// runs: [first cell, count, material] for cells fully one material, [first cell, count, 'hex'] (8 hex digits per cell: its four weights) for blended cells
+function floorRuns(l){const P=floors[l].P,out=[];for(let i=0;i<P.length;){if(P[i]<0){i++;continue}const k=ONE.indexOf(P[i]);let j=i+1;if(k>=0){while(j<P.length&&P[j]==P[i]&&j%FRES)j++;out.push([i,j-i,k])}else{while(j<P.length&&P[j]>=0&&ONE.indexOf(P[j])<0&&j-i<4096)j++;let h='';for(let q=i;q<j;q++)h+=P[q].toString(16).padStart(8,'0');out.push([i,j-i,h])}i=j}if(out.length)fmods[l]=out;else delete fmods[l]}
+// the floor file holds the mix weights of the four materials (png: materials 1-3 as red, green, blue; png3: material 4); the ground pictures come from data/models/ground_<key>.js
+// lights[l]: the floor's baked light from data/models/light_NN.js (the game's shadows, highlights and glows; fixed, they do not follow moved objects).
+// L.P[i] is -1 for an unchanged cell, else its new colour packed in one number. lmods[l]=[[first cell,count,'hex'],...] (6 hex digits per cell)
+const lights={};window.IGL=(n,o)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=FRES;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const base=x.getImageData(0,0,FRES,FRES).data;
+  // the normal lit floor: the average colour of the cells between the 85% and 95% brightest
+  const lum=[];for(let i=0;i<base.length;i+=4*5)lum.push(base[i]+base[i+1]+base[i+2]);lum.sort((a,b)=>a-b);const lo=lum[Math.floor(lum.length*.85)],hi=lum[Math.floor(lum.length*.95)],ref=[0,0,0];let cnt=0;
+  for(let i=0;i<base.length;i+=4){const v=base[i]+base[i+1]+base[i+2];if(v>=lo&&v<=hi){ref[0]+=base[i];ref[1]+=base[i+1];ref[2]+=base[i+2];cnt++}}
+  lights[n]={ready:true,k:o.k,base,ref:ref.map(v=>v/(cnt||1)),P:new Float64Array(FRES*FRES),A:new Float64Array(FRES*FRES).fill(-1),cur:new Uint8Array(FRES*FRES*4)};lightSync(n);render()};im.src=o.png};
+function lightCol(L,i){let p=L.P[i];const o=i*4,c=L.cur;if(p<0)p=L.A[i];if(p>=0){c[o]=p>>>16;c[o+1]=(p>>>8)&255;c[o+2]=p&255}else{c[o]=L.base[o];c[o+1]=L.base[o+1];c[o+2]=L.base[o+2]}c[o+3]=255}
+function lightSync(l){const L=lights[l];if(!L||!L.ready)return;L.P.fill(-1);for(const [s,c,h] of lmods[l]||[])for(let j=0;j<c;j++)L.P[s+j]=parseInt(h.substr(6*j,6),16);for(let i=0;i<FRES*FRES;i++)lightCol(L,i);L.dirty=true}
+function lightRuns(l){const P=lights[l].P,out=[];for(let i=0;i<P.length;){if(P[i]<0){i++;continue}let j=i,h='';while(j<P.length&&P[j]>=0&&j-i<4096){h+=P[j].toString(16).padStart(6,'0');j++}out.push([i,j-i,h]);i=j}if(out.length)lmods[l]=out;else delete lmods[l]}
+const lunp=(L,p,i)=>{if(p<0)p=L.A[i];return p>=0?[p>>>16,(p>>>8)&255,p&255]:[L.base[i*4],L.base[i*4+1],L.base[i*4+2]]};
+function lset(L,i,c){const B=lunp(L,-1,i);let p=(c[0]<<16)|(c[1]<<8)|c[2];if(c[0]==B[0]&&c[1]==B[1]&&c[2]==B[2])p=-1;if(p==L.P[i])return false;L.P[i]=p;lightCol(L,i);return true}
+// ---- shadows follow objects: the shadow of a moved or deleted piece of scenery is worked out from its shape and the sun,
+// lifted off the floor's light (the old place gets the light around it) and laid down at the new place. This automatic
+// light (L.A) lies under the hand edits (L.P), which win. lfol: the user's switch.
+function unitShadow(l,ui){const m=models[l],F=floors[l],cache=m.ush=m.ush||{};if(cache[ui]!==undefined)return cache[ui];const sun=LEVELS[l].light&&LEVELS[l].light.sun,cs=F.w/FRES,sc=m.sc,pos=m.pos,idx=m.idx;
+ const kx=sun&&sun[1]<-.05?sun[0]/-sun[1]:0,kz=sun&&sun[1]<-.05?sun[2]/-sun[1]:0,tris=[];let y0=1e9,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+ for(const o of m.objs){if(o[7]!==ui||o[8]!==undefined)continue;for(let t=o[4];t<o[4]+o[5];t++)tris.push(idx[t])}
+ if(!tris.length)return cache[ui]=null;for(const v of tris)y0=Math.min(y0,pos[v*3+1]*sc);const P=new Float32Array(tris.length*2);
+ for(let t=0;t<tris.length;t++){const v=tris[t],h=Math.min(8,Math.max(0,pos[v*3+1]*sc-y0)),x=(pos[v*3]*sc+kx*h-F.x)/cs,z=(pos[v*3+2]*sc+kz*h-F.z)/cs;P[t*2]=x;P[t*2+1]=z;if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
+ const PAD=7,ox=Math.floor(x0)-PAD,oz=Math.floor(z0)-PAD,w=Math.ceil(x1)-ox+PAD+1,h=Math.ceil(z1)-oz+PAD+1;if(w*h>FRES*FRES||w<1||h<1)return cache[ui]=null;const M=new Float32Array(w*h);
+ for(let t=0;t<P.length;t+=6){const ax=P[t]-ox,az=P[t+1]-oz,bx=P[t+2]-ox,bz=P[t+3]-oz,cx=P[t+4]-ox,cz=P[t+5]-oz;
+  for(const [px,pz] of [[ax,az],[bx,bz],[cx,cz]]){const X=Math.floor(px),Z=Math.floor(pz);if(X>=0&&Z>=0&&X<w&&Z<h)M[Z*w+X]=1}
+  const ar=(bx-ax)*(cz-az)-(bz-az)*(cx-ax);if(Math.abs(ar)<1e-6)continue;const s=ar>0?1:-1;
+  for(let Z=Math.max(0,Math.floor(Math.min(az,bz,cz)));Z<=Math.min(h-1,Math.ceil(Math.max(az,bz,cz)));Z++)for(let X=Math.max(0,Math.floor(Math.min(ax,bx,cx)));X<=Math.min(w-1,Math.ceil(Math.max(ax,bx,cx)));X++){const px=X+.5,pz=Z+.5;
+   if(s*((bx-ax)*(pz-az)-(bz-az)*(px-ax))>=-.5&&s*((cx-bx)*(pz-bz)-(cz-bz)*(px-bx))>=-.5&&s*((ax-cx)*(pz-cz)-(az-cz)*(px-cx))>=-.5)M[Z*w+X]=1}}
+ // soften: two box blurs of 3 cells, then lift so the inside stays solid and the edge fades over a few cells
+ const blur=(S,D,hz)=>{const n=hz?h:w,len=hz?w:h,at=(q,i)=>hz?q*w+i:i*w+q;for(let q=0;q<n;q++){let acc=0;for(let i=0;i<Math.min(3,len);i++)acc+=S[at(q,i)];for(let i=0;i<len;i++){if(i+3<len)acc+=S[at(q,i+3)];if(i-4>=0)acc-=S[at(q,i-4)];D[at(q,i)]=acc/7}}};
+ const T=new Float32Array(w*h),A=new Float32Array(w*h);blur(M,T,true);blur(T,A,false);for(let i=0;i<A.length;i++)A[i]=Math.min(1,A[i]*2.5);
+ return cache[ui]={ox,oz,w,h,a:A}}
+// the glow a lamp throws on the floor: what the light picture has more than its surroundings within 1.2 m of the lamp.
+// The surroundings are grown inwards from the cells around that circle; q is one lamp of LEVELS[l].light.lamps.
+function lampGlow(l,q){const L=lights[l],F=floors[l],cs=F.w/FRES,B=L.base;let x=q[0],z=q[2];if(q[3]==0&&q[7]<-.05){const t=Math.min(2,Math.max(0,q[1])/-q[7]);x+=q[6]*t;z+=q[8]*t}
+ const R=Math.max(4,Math.round(1.2/cs)),cx=Math.floor((x-F.x)/cs),cz=Math.floor((z-F.z)/cs),w=2*R+3,G=new Float32Array(w*w*3),un=new Uint8Array(w*w),mean=[0,0,0];let n=0;
+ for(let zz=0;zz<w;zz++)for(let xx=0;xx<w;xx++){const k=zz*w+xx,X=cx-R-1+xx,Z=cz-R-1+zz;if(X<0||Z<0||X>=FRES||Z>=FRES){un[k]=2;continue}if(Math.hypot(xx-R-1,zz-R-1)<=R){un[k]=1;continue}const i=(Z*FRES+X)*4;for(let c=0;c<3;c++){G[k*3+c]=B[i+c];mean[c]+=B[i+c]}n++}
+ if(!n)return null;for(let k=0;k<w*w;k++)if(un[k]==1)for(let c=0;c<3;c++)G[k*3+c]=mean[c]/n;
+ for(let it=0;it<160;it++)for(let zz=1;zz<w-1;zz++)for(let xx=1;xx<w-1;xx++){const k=zz*w+xx;if(un[k]!=1)continue;for(let c=0;c<3;c++){let sum=0,m=0;if(un[k-1]!=2){sum+=G[(k-1)*3+c];m++}if(un[k+1]!=2){sum+=G[(k+1)*3+c];m++}if(un[k-w]!=2){sum+=G[(k-w)*3+c];m++}if(un[k+w]!=2){sum+=G[(k+w)*3+c];m++}if(m)G[k*3+c]+=1.85*(sum/m-G[k*3+c])}}
+ const g=new Float32Array(w*w*3);let tot=0;for(let zz=0;zz<w;zz++)for(let xx=0;xx<w;xx++){const k=zz*w+xx;if(un[k]!=1)continue;const r=Math.hypot(xx-R-1,zz-R-1)/R,f=r<.6?1:1-(r-.6)/.4,i=((cz-R-1+zz)*FRES+cx-R-1+xx)*4;for(let c=0;c<3;c++){const v=Math.max(0,B[i+c]-G[k*3+c])*f*f*(3-2*f);g[k*3+c]=v;tot+=v}}
+ return tot>w*w?{ox:cx-R-1,oz:cz-R-1,w,g}:null}
+function lightAuto(l){const L=lights[l],m=models[l],F=floors[l];if(!L||!L.ready||!m||!m.ready||!F||!F.ready)return;const key=lfol?JSON.stringify([smods[l]||0,sdel[l]||0]):'';if(L.ak===key)return;L.ak=key;
+ const A=L.A,B=L.base,cs=F.w/FRES,had=L.an>0;A.fill(-1);L.an=0;const val=new Map(),get=i=>val.get(i)||[E[i*4],E[i*4+1],E[i*4+2]],jobs=[];let E=B;
+ if(lfol){for(const tid in smods[l]||{}){const c=smods[l][tid];if(c.src)continue;const ui=m.units.findIndex(u=>u[0]==tid);if(ui<0)continue;const dx=Math.round(c.d[0]/cs),dz=Math.round(c.d[2]/cs);if(dx||dz)jobs.push([ui,dx,dz])}
+  for(const tid in sdel[l]||{}){const ui=m.units.findIndex(u=>u[0]==tid);if(ui>=0)jobs.push([ui,null,null])}}
+ // lamp glows first: E is the light picture with the glows of moved and deleted lamps taken away and laid down again
+ const lamps=(LEVELS[l].light&&LEVELS[l].light.lamps||[]).filter(q=>q[3]!=3),gl=[];
+ for(const j of jobs){const id=m.units[j[0]][0];for(const q of lamps)if(q[9].includes(id)){const g=lampGlow(l,q);if(g)gl.push([g,j[1],j[2]])}}
+ if(gl.length){E=new Float32Array(B);for(let pass=0;pass<2;pass++)for(const [g,dx,dz] of gl){if(pass&&dx===null)continue;for(let zz=0;zz<g.w;zz++)for(let xx=0;xx<g.w;xx++){const k=(zz*g.w+xx)*3;if(!g.g[k]&&!g.g[k+1]&&!g.g[k+2])continue;const X=g.ox+xx+(pass?dx:0),Z=g.oz+zz+(pass?dz:0);if(X<0||Z<0||X>=FRES||Z>=FRES)continue;const i=(Z*FRES+X)*4;for(let c=0;c<3;c++)E[i+c]=pass?Math.min(255,E[i+c]+g.g[k+c]):Math.max(0,E[i+c]-g.g[k+c])}}}
+ for(const j of jobs){const S=unitShadow(l,j[0]);j[3]=S;if(!S)continue;const ring=[];j[4]=new Uint8Array(S.w*S.h*3);
+  for(let z=0;z<S.h;z++)for(let x=0;x<S.w;x++){const X=x+S.ox,Z=z+S.oz;if(X<0||Z<0||X>=FRES||Z>=FRES)continue;const i=Z*FRES+X,k=z*S.w+x,a=S.a[k];j[4][k*3]=B[i*4];j[4][k*3+1]=B[i*4+1];j[4][k*3+2]=B[i*4+2];if(a>.02&&a<.3)ring.push([E[i*4],E[i*4+1],E[i*4+2]])}
+  // the light around the shadow: the brighter half of the cells in its soft edge
+  ring.sort((p,q)=>(q[0]+q[1]+q[2])-(p[0]+p[1]+p[2]));const hlf=ring.slice(0,Math.max(1,ring.length>>1));const flat=hlf.length&&ring.length?[0,1,2].map(c=>hlf.reduce((s,p)=>s+p[c],0)/hlf.length):L.ref;
+  // fill for the old place: grown inwards from the light around the shape, so the fill follows its surroundings.
+  // Cells around it that are darker than the normal light there (other shadows, or the rim of this one) count half.
+  const w=S.w,h=S.h,G=new Float32Array(w*h*3),un=new Uint8Array(w*h);
+  for(let z=0;z<h;z++)for(let x=0;x<w;x++){const k=z*w+x,X=x+S.ox,Z=z+S.oz;if(X<0||Z<0||X>=FRES||Z>=FRES){un[k]=2;continue}if(S.a[k]>.02){un[k]=1;G[k*3]=flat[0];G[k*3+1]=flat[1];G[k*3+2]=flat[2]}else for(let c=0;c<3;c++){const v=E[(Z*FRES+X)*4+c];G[k*3+c]=v<flat[c]?v+(flat[c]-v)*.5:v}}
+  for(let it=0;it<80;it++)for(let z=0;z<h;z++)for(let x=0;x<w;x++){const k=z*w+x;if(un[k]!=1)continue;for(let c=0;c<3;c++){let sum=0,n=0;if(x>0&&un[k-1]!=2){sum+=G[(k-1)*3+c];n++}if(x<w-1&&un[k+1]!=2){sum+=G[(k+1)*3+c];n++}if(z>0&&un[k-w]!=2){sum+=G[(k-w)*3+c];n++}if(z<h-1&&un[k+w]!=2){sum+=G[(k+w)*3+c];n++}if(n)G[k*3+c]+=1.6*(sum/n-G[k*3+c])}}
+  j[5]=G}
+ for(const [ui,dx,dz,S,pat,fill] of jobs){if(!S)continue;for(let z=0;z<S.h;z++)for(let x=0;x<S.w;x++){const a=S.a[z*S.w+x],X=x+S.ox,Z=z+S.oz;if(a<=0||X<0||Z<0||X>=FRES||Z>=FRES)continue;const i=Z*FRES+X,c=get(i),k=(z*S.w+x)*3;val.set(i,[c[0]+(fill[k]-c[0])*a,c[1]+(fill[k+1]-c[1])*a,c[2]+(fill[k+2]-c[2])*a])}}
+ for(const [ui,dx,dz,S,pat,fill] of jobs){if(!S||dx===null)continue;for(let z=0;z<S.h;z++)for(let x=0;x<S.w;x++){const k=z*S.w+x,a=S.a[k],X=x+S.ox+dx,Z=z+S.oz+dz;if(a<=0||X<0||Z<0||X>=FRES||Z>=FRES)continue;const i=Z*FRES+X,c=get(i);val.set(i,[c[0]+(pat[k*3]-c[0])*a,c[1]+(pat[k*3+1]-c[1])*a,c[2]+(pat[k*3+2]-c[2])*a])}}
+ if(jobs.length)for(let i=0;i<FRES*FRES;i++){const c=val.get(i);if(!c&&E===B)continue;const r=Math.round(c?c[0]:E[i*4]),g=Math.round(c?c[1]:E[i*4+1]),b=Math.round(c?c[2]:E[i*4+2]);if(r!=B[i*4]||g!=B[i*4+1]||b!=B[i*4+2]){A[i]=(r<<16)|(g<<8)|b;L.an++}}
+ if(had||L.an){for(let i=0;i<FRES*FRES;i++)lightCol(L,i);L.dirty=true}}
+// what goes into the changes file: hand edits over the automatic light
+function lightOut(l){const L=lights[l];if(!L||!L.ready)return lmods[l]||null;lightAuto(l);if(!L.an)return lmods[l]||null;const P=L.P,A=L.A,out=[];for(let i=0;i<P.length;){let v=P[i]>=0?P[i]:A[i];if(v<0){i++;continue}let j=i,h='';while(j<P.length&&j-i<4096){v=P[j]>=0?P[j]:A[j];if(v<0)break;h+=v.toString(16).padStart(6,'0');j++}out.push([i,j-i,h]);i=j}return out.length?out:null}
+const lightOn=()=>floorOn()&&!hide.fsh&&!!(lights[lv]&&lights[lv].ready);
+function lrec(L,i){let r=drag.fa.get(i);if(!r)drag.fa.set(i,r={p:L.P[i],a:0});return r}
+function lcells(w,f){const F=floors[lv],cs=F.w/FRES,rc=+$('lsize').value/2/cs,cx=(w[0]-F.x)/cs,cz=(w[1]-F.z)/cs;
+ for(let z=Math.max(0,Math.floor(cz-rc));z<=Math.min(FRES-1,Math.ceil(cz+rc));z++)for(let x=Math.max(0,Math.floor(cx-rc));x<=Math.min(FRES-1,Math.ceil(cx+rc));x++){const d=Math.hypot(x+.5-cx,z+.5-cz)/rc;if(d<=1)f(z*FRES+x,d,x,z)}}
+const lfall=(d,inner)=>{let a=Math.min(1,(1-d)/(1-inner));return a*a*(3-2*a)};
+function lightAt(w){const L=lights[lv],tool=$('ltool').value,str=tool=='orig'?1:+$('lstr').value,hx=$('lcol').value,col=[1,3,5].map(k=>parseInt(hx.substr(k,2),16));let ch=false;
+ lcells(w,(i,d)=>{const a=lfall(d,.4)*str;if(a<.01)return;const r=lrec(L,i);if(a<=r.a)return;r.a=a;const S=lunp(L,r.p,i),o=i*4;
+  // from what the cell was when this stroke started, towards the tool's goal, as far as the strongest touch of the stroke
+  const T=tool=='dark'?S.map(v=>v*.3):tool=='light'?S.map((v,k)=>Math.max(v,L.ref[k])):tool=='col'?S.map((v,k)=>Math.min(255,v+col[k]*.7)):lunp(L,-1,i);
+  ch=lset(L,i,S.map((v,k)=>Math.round(v+(T[k]-v)*a)))||ch});return ch}
+function lightLine(w){const p=drag.last||w,F=floors[lv],L=lights[lv],st=Math.max(F.w/FRES,+$('lsize').value/4),n=Math.max(1,Math.ceil(Math.hypot(w[0]-p[0],w[1]-p[1])/st));let ch=false;for(let i=1;i<=n;i++)ch=lightAt([p[0]+(w[0]-p[0])*i/n,p[1]+(w[1]-p[1])*i/n])||ch;drag.last=w;if(ch){L.dirty=true;drawGL()}}
+// move a patch: lift the light inside the brush, fill the old place with the average light of the ring around it, lay the patch down where the mouse is
+function lightGrab(w){const L=lights[lv],F=floors[lv],cs=F.w/FRES,rc=+$('lsize').value/2/cs,cx=(w[0]-F.x)/cs,cz=(w[1]-F.z)/cs,patch=[],fill=[0,0,0];let n=0;
+ lcells(w,(i,d,x,z)=>{patch.push([x,z,lfall(d,.75),lunp(L,L.P[i],i)])});
+ for(let z=Math.max(0,Math.floor(cz-rc*1.3));z<=Math.min(FRES-1,Math.ceil(cz+rc*1.3));z++)for(let x=Math.max(0,Math.floor(cx-rc*1.3));x<=Math.min(FRES-1,Math.ceil(cx+rc*1.3));x++){const d=Math.hypot(x+.5-cx,z+.5-cz)/rc;if(d>1&&d<=1.3){const c=lunp(L,L.P[z*FRES+x],z*FRES+x);fill[0]+=c[0];fill[1]+=c[1];fill[2]+=c[2];n++}}
+ drag.mv={src:w,patch,fill:n?fill.map(v=>v/n):L.ref.slice()}}
+function lightMove(w){const L=lights[lv],F=floors[lv],cs=F.w/FRES,m=drag.mv,dx=Math.round((w[0]-m.src[0])/cs),dz=Math.round((w[1]-m.src[1])/cs);if(m.dx===dx&&m.dz===dz)return;m.dx=dx;m.dz=dz;
+ for(const [i,r] of drag.fa)if(L.P[i]!=r.p){L.P[i]=r.p;lightCol(L,i)}
+ if(dx||dz){for(const [x,z,a,c] of m.patch){const i=z*FRES+x;lrec(L,i);const S=lunp(L,L.P[i],i);lset(L,i,S.map((v,k)=>Math.round(v+(m.fill[k]-v)*a)))}
+  for(const [x,z,a,c] of m.patch){const X=x+dx,Z=z+dz;if(X<0||Z<0||X>=FRES||Z>=FRES)continue;const i=Z*FRES+X;lrec(L,i);const S=lunp(L,L.P[i],i);lset(L,i,S.map((v,k)=>Math.round(v+(c[k]-v)*a)))}}
+ L.dirty=true;drawGL()}
+const grounds={},gflat={};window.IGT=(k,src)=>{const im=new Image();im.onload=()=>{grounds[k].img=im;grounds[k].src=src;$('fmat').dataset.k='';render()};im.src=src};
+function loadGround(k){if(grounds[k])return;grounds[k]={};const s=document.createElement('script');s.src='data/models/ground_'+k+'.js';document.head.appendChild(s)}
+window.IGF=(n,f)=>{const srcs=[f.png,f.png3].filter(x=>x),ims=[];let left=srcs.length;const fail=()=>{floors[n]={missing:true};render()};
+ const done=()=>{const base=new Uint8ClampedArray(FRES*FRES*4);ims.forEach((im,j)=>{const c=document.createElement('canvas');c.width=c.height=FRES;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,FRES,FRES).data;
+   if(j==0)for(let i=0;i<d.length;i+=4){base[i]=d[i];base[i+1]=d[i+1];base[i+2]=d[i+2]}else for(let i=0;i<d.length;i+=4)base[i+3]=d[i]});
+  floors[n]=Object.assign(f,{ready:true,base,P:new Float64Array(FRES*FRES),img:new Uint8Array(FRES*FRES*4)});delete f.png;delete f.png3;for(const L of f.layers)if(L&&L[2])loadGround(L[2]);floorSync(n);render()};
+ srcs.forEach((src,j)=>{const im=new Image();ims[j]=im;im.onload=()=>{if(!--left)done()};im.onerror=fail;im.src=src})};
+function floorAt(w){const F=floors[lv],cs=F.w/FRES,rc=+$('fsize').value/2/cs,cx=(w[0]-F.x)/cs,cz=(w[1]-F.z)/cs,soft=$('fedge').value=='soft',B=F.base;let ch=false;
+ for(let z=Math.max(0,Math.floor(cz-rc));z<=Math.min(FRES-1,Math.ceil(cz+rc));z++)for(let x=Math.max(0,Math.floor(cx-rc));x<=Math.min(FRES-1,Math.ceil(cx+rc));x++){const d=Math.hypot(x+.5-cx,z+.5-cz)/rc;if(d>1)continue;
+  let a=1;if(soft){a=Math.min(1,(1-d)/.6);a=a*a*(3-2*a)}if(a<.01)continue;const i=z*FRES+x,o=i*4;let r=drag.fa.get(i);if(!r)drag.fa.set(i,r={p:F.P[i],a:0});if(a<=r.a)continue;r.a=a;
+  // from what the cell was when this stroke started, towards the picked material (or the original floor), as far as the strongest touch of the stroke
+  const S=r.p>=0?[r.p>>>24,(r.p>>>16)&255,(r.p>>>8)&255,r.p&255]:[B[o],B[o+1],B[o+2],B[o+3]],T=fsel>=0?[0,1,2,3].map(k=>k==fsel?255:0):[B[o],B[o+1],B[o+2],B[o+3]];
+  let p=fpack(...S.map((v,k)=>Math.round(v+(T[k]-v)*a)));if(fsel<0&&(a>=1||r.p<0||p==fpack(B[o],B[o+1],B[o+2],B[o+3])))p=-1;if(p==F.P[i])continue;F.P[i]=p;floorCol(F,i);ch=true}return ch}
+function floorLine(w){const p=drag.last||w,F=floors[lv],st=Math.max(F.w/FRES,+$('fsize').value/4),n=Math.max(1,Math.ceil(Math.hypot(w[0]-p[0],w[1]-p[1])/st));let ch=false;for(let i=1;i<=n;i++)ch=floorAt([p[0]+(w[0]-p[0])*i/n,p[1]+(w[1]-p[1])*i/n])||ch;drag.last=w;if(ch){F.dirty=true;drawGL()}}
+function floorUI(){const box=$('fmat'),F=floors[lv];if(F&&F.ready&&fsel>=0&&!F.layers[fsel])fsel=F.layers.findIndex(x=>x);const key=lv+':'+(F&&F.ready?1:F&&F.missing?2:0)+':'+fsel;if(box.dataset.k==key)return;box.dataset.k=key;
+ if(!F||!F.ready){box.innerHTML='<div class="note">'+(F&&F.missing?'The floor image of this level is missing (data/models/floor_'+String(lv).padStart(2,'0')+'.js).':'Loading the floor…')+'</div>';return}
+ box.innerHTML=F.layers.map((L,k)=>L?`<button data-k="${k}" class="${k==fsel?'on':''}"><i style="background:rgb(${L[1]})${L[2]&&grounds[L[2]]&&grounds[L[2]].src?` url(${grounds[L[2]].src}) center/40px`:''}"></i>${L[0]}</button>`:'').join('')+`<button data-k="-1" class="${fsel==-1?'on':''}"><i class="er"></i>Original floor</button>`;
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>{fsel=+b.dataset.k;floorUI()})}
+function changes(){const out={format:1,game:'IronGuard2 811',name:$('name').value.trim()||'my_map_edit',changes:[],levels:{}};const lev=l=>out.levels[l]=out.levels[l]||{};for(const l in LEVELS)if(fixed(l))Object.assign(lev(l),{randomPlatforms:false,managerId:LEVELS[l].pm});
+ for(const l of Object.keys(mods).map(Number).sort((a,b)=>a-b))for(const id in mods[l]){const i=item(l,id);if(!i)continue;const c={level:l,id:i.id,kind:i.kind,name:label(l,i),path:i.path,from:orig(i),to:mods[l][id]};if(i.kind=='node'){const ar=autoRoute(l);if(ar.del.has(i.ni)||ar.mv.has(i.ni))continue;c.ni=i.ni;delete c.path;lev(l).route=LEVELS[l].rf}out.changes.push(c)}
+ for(const l of Object.keys(smods).map(Number).sort((a,b)=>a-b))for(const tid in smods[l]){const m=smods[l][tid],to=m.f.map((v,i)=>r3(v+m.d[i]));out.changes.push(m.src?{level:l,kind:'tile',src:m.src,name:m.n,from:m.f,to,rot:m.rot||0}:Object.assign({level:l,id:+tid,kind:'scenery',name:m.n,from:m.f,to},m.a?{turn:m.a}:{}))}
+ for(const l of Object.keys(gmods).map(Number).sort((a,b)=>a-b))for(const g of gmods[l])out.changes.push({level:l,kind:'gate',name:'Gate (added)',to:[g.x,g.y||0,g.z],turn:gang(g)});
+ for(const l of Object.keys(sdel).map(Number).sort((a,b)=>a-b))for(const tid in sdel[l])out.changes.push({level:l,id:+tid,kind:'remove',name:sdel[l][tid].n,from:sdel[l][tid].f});
+ for(const l in LEVELS){if(!smods[l]&&!sdel[l])continue;const ar=autoRoute(l),nb=nodes(l);if(!ar.mv.size&&!ar.del.size&&!ar.add.length)continue;lev(l).route=LEVELS[l].rf;
+  for(const [ni,p] of ar.mv)out.changes.push({level:+l,id:nb[ni].id,kind:'node',name:'Route point (follows its tile)',from:orig(nb[ni]),to:p,ni});
+  if(ar.del.size||ar.add.length)lev(l).points={count:nb.length,del:[...ar.del],add:ar.add}}
+ for(const l of new Set([...Object.keys(lmods),...(lfol?[...Object.keys(smods),...Object.keys(sdel)]:[])])){const r=LEVELS[l]&&LEVELS[l].light&&lightOut(l);if(r)lev(l).light={res:FRES,file:LEVELS[l].light.file,pathId:LEVELS[l].light.pathId,part:LEVELS[l].light.part,runs:r}}
+ for(const l in wmods)if(LEVELS[l])lev(l).waves={file:LEVELS[l].waves.file,len:LEVELS[l].waves.len,streams:wmods[l].map(s=>Object.fromEntries(WK.map((k,i)=>[k,i==4?!!s[i]:s[i]])))};
+ for(const l in mmods)if(LEVELS[l])lev(l).money={file:ENEMIES.file,from:LEVELS[l].waves.money,to:mmods[l]};
+ for(const l in fmods)if(LEVELS[l]&&LEVELS[l].floor)lev(l).floor={res:FRES,file:LEVELS[l].floor.file,pathId:LEVELS[l].floor.pathId,runs:fmods[l]};
+ const al={};for(const l in amods)for(const nm in amods[l])(al[l]=al[l]||{})[nm]=1;for(const l in LEVELS)if(Object.keys(autoArea(l)).length)(al[l]=al[l]||{}).road=1;
+ for(const l in al)for(const nm in al[l]){const a=LEVELS[l].areas[nm],e=Object.entries(effArea(l,nm));if(!e.length)continue;const L2=lev(l);L2.route=LEVELS[l].rf;(L2.areas=L2.areas||{})[nm]={w:a.w,d:a.d,open:e.filter(x=>x[1]==1).map(x=>+x[0]),close:e.filter(x=>x[1]==0).map(x=>+x[0])}}return out}
+const lneed=()=>lfol?[...new Set([...Object.keys(smods),...Object.keys(sdel)])].map(Number).filter(l=>LEVELS[l]&&LEVELS[l].light&&!((models[l]&&(models[l].ready||models[l].missing))&&(floors[l]&&(floors[l].ready||floors[l].missing))&&lights[l]&&lights[l].ready)):[];
+// MAKE-BEGIN  making a level: a "design" (road cells per spawn point, zone cells, waves) is turned into ordinary changes of this level
+const GD=[[1,0],[0,1],[-1,0],[0,-1]],ck=(x,z)=>x+','+z,un=k=>k.split(',').map(Number);
+function mrand(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rotMask=(m,r)=>{const q=QT[r&3];let o=0;for(let j=0;j<4;j++)if(m>>j&1){const x=GD[j][0]*q[0]+GD[j][1]*q[1],z=-GD[j][0]*q[1]+GD[j][1]*q[0];o|=1<<GD.findIndex(d=>d[0]==x&&d[1]==z)}return o};
+// what the level's road is made of: 1 m tiles on whole metres, the base platform (3 x 3 m), and a fixed piece at every spawn point
+function ginfo(l){const L=LEVELS[l];if(L._gi)return L._gi;const nb=nodes(l),T=L.tiles||{},tiles=new Map(),plats=[],fixed=new Set(),pcells=new Set(),need={},err=[];
+ for(const it of L.items){if(it.kind!='road')continue;const ty=it.name.replace(/ \(\d+\)$/,''),big=/platform/i.test(ty),h=big?1.4:.4;let mask=0;
+  for(const i of T[it.id]||[]){const dx=nb[i].x-it.x,dz=nb[i].z-it.z;for(let j=0;j<4;j++)if(dx*GD[j][0]+dz*GD[j][1]>h)mask|=1<<j}
+  const c=[Math.round(it.x),Math.round(it.z)],t={it,ty,mask,c,k:ck(c[0],c[1])};
+  if(big){plats.push(t);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)pcells.add(ck(c[0]+a,c[1]+b))}else{tiles.set(t.k,t);if(!mask||Math.abs(it.x-c[0])>.02||Math.abs(it.z-c[1])>.02)fixed.add(t.k)}}
+ const base=L.items.find(i=>i.kind=='base'),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),main=base&&plats.slice().sort((a,b)=>dist(a.it,base)-dist(b.it,base))[0],entries=[];
+ if(!main)err.push('this level has no base platform');else for(let j=0;j<4;j++){const c=[main.c[0]+2*GD[j][0],main.c[1]+2*GD[j][1]],t=tiles.get(ck(...c));if(main.mask?main.mask>>j&1:t&&t.mask>>((j+2)&3)&1)entries.push({c,dir:(j+2)&3})}
+ const spawns=L.items.filter(i=>i.kind=='spawn').sort((a,b)=>a.n-b.n),stubs=[],at=(t,s)=>Math.hypot(t.c[0]-s.x,t.c[1]-s.z)<.6;
+ for(const s of spawns)for(const t of tiles.values())if(at(t,s))fixed.add(t.k);
+ for(const s of spawns){let st=null;for(const t of tiles.values()){if(!at(t,s))continue;for(let j=0;j<4;j++)if(t.mask>>j&1){const q=[t.c[0]+GD[j][0],t.c[1]+GD[j][1]],k=ck(q[0],q[1]);if(!fixed.has(k)&&!pcells.has(k)&&tiles.has(k)){const d=main?Math.hypot(q[0]-main.c[0],q[1]-main.c[1]):0;if(!st||d<st.d){if(st)fixed.add(ck(...st.c));st={c:q,from:(j+2)&3,n:s.n,d}}else fixed.add(k)}}}
+  if(!st)err.push('the road at spawn point '+s.n+' is not understood');stubs.push(st)}
+ for(const t of tiles.values())if(!fixed.has(t.k))for(let r=0;r<4;r++){const m=rotMask(t.mask,r);if(!need[m])need[m]={src:t.it.id,rot:r,ty:t.ty}}
+ for(const m of [7,11,13,14])if(!need[m]&&need[15])need[m]=Object.assign({alt:15},need[15]);
+ let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const it of L.items)if((it.kind=='road'&&!/platform/i.test(it.name))||it.kind=='zone'){x0=Math.min(x0,Math.round(it.x));x1=Math.max(x1,Math.round(it.x));z0=Math.min(z0,Math.round(it.z));z1=Math.max(z1,Math.round(it.z))}
+ const zones=L.items.filter(i=>i.kind=='zone'),tps=L.items.filter(i=>i.kind=='platform').map(p=>({p,z:zones.find(q=>Math.abs(q.x-p.x)<.06&&Math.abs(q.z-p.z)<.06)}));
+ for(let i=entries.length-1;i>=0;i--){const c=entries[i].c;if(c[0]<x0||c[0]>x1||c[1]<z0||c[1]>z1)entries.splice(i,1)}if(main&&!entries.length)err.push('the base platform has no free entrance');
+ return L._gi={tiles,plats,main,fixed,pcells,need,entries,spawns,stubs,err,b:[x0,x1,z0,z1],zones,tps,hasT:Object.keys(need).some(m=>[7,11,13,14].includes(+m))}}
+// scenery: which objects are small enough to be moved about, and which cells the big ones stand on
+const cellsOf=(b,dx,dz)=>{const r=[];for(let x=Math.round(b[0]+dx+.2);x<=Math.round(b[1]+dx-.2);x++)for(let z=Math.round(b[2]+dz+.2);z<=Math.round(b[3]+dz-.2);z++)r.push(ck(x,z));if(!r.length)r.push(ck(Math.round((b[0]+b[1])/2+dx),Math.round((b[2]+b[3])/2+dz)));return r};
+function gscen(l){const m=models[l];if(!m||!m.ready||m.nu===undefined||!m.pos)return null;if(m._gs)return m._gs;const G=ginfo(l),L=LEVELS[l],T=L.tiles||{},sc=m.sc,pos=m.pos,idx=m.idx,bb=[],grp=[];
+ for(let i=0;i<m.no;i++){const o=m.objs[i],ui=o[7];if(ui<0)continue;const b=bb[ui]=bb[ui]||[1e9,-1e9,1e9,-1e9,1e9,-1e9];grp[ui]=o[1];for(let t=o[4];t<o[4]+o[5];t++){const v=idx[t]*3,x=pos[v]*sc,y=pos[v+1]*sc,z=pos[v+2]*sc;if(x<b[0])b[0]=x;if(x>b[1])b[1]=x;if(z<b[2])b[2]=z;if(z>b[3])b[3]=z;if(y<b[4])b[4]=y;if(y>b[5])b[5]=y}}
+ // stones never move and nothing is put on the place of a stone (decision of the user): every object of a rocks group, or with rock or stone in its name
+ // also the loose green, red and mint stones of the group LevelObjects (Stone_02, Mineral_01 ...), which are no unit: the stones the player blasts
+ // blast stones (Mineral_01 ..., with IG_BuildZoneBlocker in the game): they lie on build zones and follow their zone, so they are no obstacle and no loose scenery
+ const mineral=ui=>/^Mineral/i.test(m.units[ui][1])&&/^(LevelObjects|Minerals)$/.test(grp[ui]||'');
+ const rock=ui=>!mineral(ui)&&(/rock|stone/i.test(grp[ui]||'')||/rock|stone|boulder/i.test(m.units[ui][1])),rockObj=o=>o[7]>=0?rock(o[7]):/^(stone|mineral|rock|boulder)/i.test(o[0])||/mineral|rock/i.test(o[1])||/^Minerals_/.test(o[6]||'');
+ const keep=L.items.filter(i=>i.kind=='base'||i.kind=='spawn'||i.kind=='player'),mov=[],isMov=new Set(),[x0,x1,z0,z1]=G.b;
+ for(let ui=0;ui<m.nu;ui++){const b=bb[ui],u=m.units[ui];if(!b||T[u[0]]||grp[ui]=='Pathfinding'||grp[ui]=='Background'||/^Terrain/.test(grp[ui]))continue;
+  const cx=(b[0]+b[1])/2,cz=(b[2]+b[3])/2;if(mineral(ui)||b[1]-b[0]>3.2||b[3]-b[2]>3.2||b[4]>.8||/lava|water/i.test(u[1])||cx<x0-1.5||cx>x1+1.5||cz<z0-1.5||cz>z1+1.5)continue;
+  if(keep.some(i=>i.x>b[0]-.4&&i.x<b[1]+.4&&i.z>b[2]-.4&&i.z<b[3]+.4)||cellsOf(b,0,0).some(k=>G.pcells.has(k)||G.fixed.has(k)))continue;mov.push({ui,u,b,cx,cz,riders:[],decor:[]});isMov.add(ui)}
+ // things that sit on top of a movable object (a sign on a roof) ride along with it: found as objects that start above 80 cm,
+ // with their middle inside the object's outline and their underside not far above its top
+ const isRider=new Set();for(let ui=0;ui<m.nu;ui++){const b=bb[ui],u=m.units[ui];if(!b||isMov.has(ui)||T[u[0]]||b[4]<=.8||grp[ui]=='Pathfinding'||grp[ui]=='Background'||/^Terrain/.test(grp[ui])||b[1]-b[0]>6||b[3]-b[2]>6)continue;
+  const cx=(b[0]+b[1])/2,cz=(b[2]+b[3])/2;let best=null,ba=1e9;for(const o of mov){const B=o.b;if(cx<B[0]-.1||cx>B[1]+.1||cz<B[2]-.1||cz>B[3]+.1||B[5]<b[4]-.6)continue;const a=(B[1]-B[0])*(B[3]-B[2]);if(a<ba){ba=a;best=o}}
+  if(best){best.riders.push(u);isRider.add(ui)}}
+ // loose decoration (hologram signs, smoke, blinking lights; items of kind 'decor') belongs to the object it stands in or on
+ // (the tallest thing under it, fixed objects included: a sign over a fixed building stays, also when a small rock lies next to it)
+ const byUi=new Map(mov.map(o=>[o.ui,o]));for(const it of L.items){if(it.kind!='decor')continue;let best=-1,bt=-1e9;for(let ui=0;ui<m.nu;ui++){const B=bb[ui];if(!B||T[m.units[ui][0]]||grp[ui]=='Pathfinding'||grp[ui]=='Background'||/^Terrain/.test(grp[ui])||B[1]-B[0]>6||B[3]-B[2]>6)continue;
+   if(it.x<B[0]-.3||it.x>B[1]+.3||it.z<B[2]-.3||it.z>B[3]+.3||B[5]<it.y-1.2)continue;if(B[5]>bt){bt=B[5];best=ui}}if(byUi.has(best))byUi.get(best).decor.push(it)}
+ const cnt=new Map();for(let i=0;i<m.no;i++){const o=m.objs[i],ui=o[7];if(isMov.has(ui)||isRider.has(ui)||(ui>=0&&mineral(ui))||/^Terrain/.test(o[0])||/^Terrain/.test(o[1])||(ui>=0&&T[m.units[ui][0]]))continue;
+  for(let t=o[4];t<o[4]+o[5];t++){const v=idx[t]*3;if(pos[v+1]*sc<.3)continue;const k=ck(Math.round(pos[v]*sc),Math.round(pos[v+2]*sc));cnt.set(k,(cnt.get(k)||0)+1)}}
+ // the obstacle map: a grid of 10 cm cells with everything that stands higher than 25 cm, drawn from the real triangles.
+ // 'st' holds what never moves (terrain included), every movable object gets its own list of cells (fp)
+ const FX=x0-3.5,FZ=z0-3.5,FW=(x1-x0+8)*10,FD=(z1-z0+8)*10,H=.25,st=new Uint8Array(FW*FD),tr=new Uint8Array(FW*FD),rk=new Uint8Array(FW*FD),rb=new Uint8Array(FW*FD),fps=new Map();
+ const rast=(a,b,c,f,H)=>{const ax=pos[a]*sc,ay=pos[a+1]*sc,az=pos[a+2]*sc,bx=pos[b]*sc,by=pos[b+1]*sc,bz=pos[b+2]*sc,cx=pos[c]*sc,cy=pos[c+1]*sc,cz=pos[c+2]*sc;if(ay<H&&by<H&&cy<H)return;
+  for(const [x,y,z] of [[ax,ay,az],[bx,by,bz],[cx,cy,cz]])if(y>=H){const i=Math.floor((x-FX)*10),j=Math.floor((z-FZ)*10);if(i>=0&&j>=0&&i<FW&&j<FD)f(j*FW+i)}
+  const den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(den)<1e-9)return;const i0=Math.max(0,Math.floor((Math.min(ax,bx,cx)-FX)*10)),i1=Math.min(FW-1,Math.floor((Math.max(ax,bx,cx)-FX)*10)),j0=Math.max(0,Math.floor((Math.min(az,bz,cz)-FZ)*10)),j1=Math.min(FD-1,Math.floor((Math.max(az,bz,cz)-FZ)*10));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const px=FX+(i+.5)*.1,pz=FZ+(j+.5)*.1,w1=((bz-cz)*(px-cx)+(cx-bx)*(pz-cz))/den,w2=((cz-az)*(px-cx)+(ax-cx)*(pz-cz))/den,w3=1-w1-w2;if(w1<-1e-6||w2<-1e-6||w3<-1e-6)continue;if(w1*ay+w2*by+w3*cy>=H)f(j*FW+i)}};
+ // the height of the ground: the top of the terrain in every 10 cm cell
+ const th=new Float32Array(FW*FD).fill(-1e9),rasth=(a,b,c)=>{const ax=pos[a]*sc,ay=pos[a+1]*sc,az=pos[a+2]*sc,bx=pos[b]*sc,by=pos[b+1]*sc,bz=pos[b+2]*sc,cx=pos[c]*sc,cy=pos[c+1]*sc,cz=pos[c+2]*sc,den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(den)<1e-9)return;
+  const i0=Math.max(0,Math.floor((Math.min(ax,bx,cx)-FX)*10)),i1=Math.min(FW-1,Math.floor((Math.max(ax,bx,cx)-FX)*10)),j0=Math.max(0,Math.floor((Math.min(az,bz,cz)-FZ)*10)),j1=Math.min(FD-1,Math.floor((Math.max(az,bz,cz)-FZ)*10));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const px=FX+(i+.5)*.1,pz=FZ+(j+.5)*.1,w1=((bz-cz)*(px-cx)+(cx-bx)*(pz-cz))/den,w2=((cz-az)*(px-cx)+(ax-cx)*(pz-cz))/den,w3=1-w1-w2;if(w1<-1e-6||w2<-1e-6||w3<-1e-6)continue;const y=w1*ay+w2*by+w3*cy;if(y>th[j*FW+i])th[j*FW+i]=y}};
+ for(let i=0;i<m.no;i++){const o=m.objs[i],ui=o[7];if((ui>=0&&T[m.units[ui][0]])||isRider.has(ui)||(ui>=0&&mineral(ui))||o[1]=='Pathfinding'||o[1]=='Background')continue;const ter=/^Terrain/.test(o[0])||/^Terrain/.test(o[1]);let f;
+  if(isMov.has(ui)){let s=fps.get(ui);if(!s)fps.set(ui,s=new Set());f=k=>s.add(k)}else f=ter?k=>{tr[k]=1}:k=>{st[k]=1};
+  // a stone counts from 6 cm high (a road tile is 5 cm thick), so low and flat stones are seen too
+  const isR=rockObj(o),bR=isR&&ui>=0?bb[ui]:null,small=bR&&bR[1]-bR[0]<=.6&&bR[3]-bR[2]<=.6&&bR[5]<=.35;if(isR&&!isMov.has(ui))f=small?k=>{st[k]=1;rk[k]=1}:k=>{st[k]=1;rk[k]=1;rb[k]=1};
+  for(let t=o[4];t+2<o[4]+o[5];t+=3){rast(idx[t]*3,idx[t+1]*3,idx[t+2]*3,f,isR?.06:H);if(ter)rasth(idx[t]*3,idx[t+1]*3,idx[t+2]*3)}}
+ for(const o of mov)o.fp=Int32Array.from(fps.get(o.ui)||[]);
+ const F={X:FX,Z:FZ,W:FW,D:FD,st,tr,th,ground:(x,z)=>{const i=Math.floor((x-FX)*10),j=Math.floor((z-FZ)*10);if(i<0||j<0||i>=FW||j>=FD)return 0;const v=th[j*FW+i];return v>-1e8?v:0}},inCell=(g,cx,cz)=>{let n=0;const i0=Math.round((cx-.4-FX)*10),j0=Math.round((cz-.4-FZ)*10);for(let j=j0;j<j0+8;j++)for(let i=i0;i<i0+8;i++)if(i>=0&&j>=0&&i<FW&&j<FD&&g[j*FW+i])n++;return n};F.inCell=inCell;
+ const block=new Set(),rockC=new Set();for(const [k,n] of cnt)if(n>=6&&!G.tiles.has(k))block.add(k);
+ for(let x=x0-1;x<=x1+1;x++)for(let z=z0-1;z<=z1+1;z++){const k=ck(x,z);if(inCell(rk,x,z)>=3||inCell(rb,x,z)>=1)rockC.add(k);if(!G.tiles.has(k)&&(inCell(st,x,z)+inCell(tr,x,z)>=5||rockC.has(k)))block.add(k)}
+ // uneven ground (bumps higher than 8 cm, pits deeper than 10 cm over an eighth of the cell) is closed too: in the game 5 of 1280 road tiles and 10 of 1171 build zones lie on such a cell
+ for(let x=x0-1;x<=x1+1;x++)for(let z=z0-1;z<=z1+1;z++){const k=ck(x,z);if(G.tiles.has(k)||block.has(k))continue;let n=0;const i0=Math.round((x-.4-FX)*10),j0=Math.round((z-.4-FZ)*10);for(let j=j0;j<j0+8;j++)for(let i=i0;i<i0+8;i++){const v=i>=0&&j>=0&&i<FW&&j<FD?th[j*FW+i]:0;if(v>.08||(v<-.1&&v>-1e8))n++}if(n>=8)block.add(k)}
+ if(G.entries.every(e=>block.has(ck(...e.c))))for(const e of G.entries)block.delete(ck(...e.c));// small low stones (up to 60 cm wide and 35 cm high) that stick out above a road tile (6 cm): the cells they do so in. Such a stone is taken away when a new road comes over it
+ const peb=[],pm=new Map();for(let i=0;i<m.no;i++){const o=m.objs[i],ui=o[7];if(ui<0||!rock(ui)||T[m.units[ui][0]])continue;const b=bb[ui];if(!b||b[1]-b[0]>.6||b[3]-b[2]>.6||b[5]>.35)continue;let s=pm.get(ui);if(!s)pm.set(ui,s=new Set());
+  for(let t=o[4];t<o[4]+o[5];t++){const v=idx[t]*3;if(pos[v+1]*sc>=.06)s.add(ck(Math.round(pos[v]*sc),Math.round(pos[v+2]*sc)))}}
+ for(const [ui,s] of pm)if(s.size)peb.push({u:m.units[ui],cells:s});
+ const min=[];for(let ui=0;ui<m.nu;ui++)if(bb[ui]&&mineral(ui))min.push({u:m.units[ui],b:bb[ui]});
+ return m._gs={mov,block,rock:rockC,peb,min,F,bb}}
+// height: a moved object keeps its height above the ground. The ground under an object is the middle value of nine points under it.
+// An object that stood on something else (more than 20 cm above the ground) is put on the ground when it moves more than half a metre.
+function gmed(F,B,dx,dz){const v=[];for(const a of [.2,.5,.8])for(const b of [.2,.5,.8])v.push(F.ground(B[0]+(B[1]-B[0])*a+dx,B[2]+(B[3]-B[2])*b+dz));v.sort((p,q)=>p-q);return v[4]}
+function gdy(l,B,dx,dz){const S=gscen(l);if(!S||(Math.abs(dx)<.05&&Math.abs(dz)<.05))return 0;const F=S.F,g0=gmed(F,B,0,0),g1=gmed(F,B,dx,dz),off=B[4]-g0;return r3(off>.2&&Math.hypot(dx,dz)>.5?g1-B[4]:g1-g0)}
+// for a move by hand: q = the new shift [x,height,z], p = the shift before; a height the user set himself is kept on top
+function gfix(l,u,q,p){const m=models[l],S=gscen(l);if(!S||!m||!m.units||(LEVELS[l].tiles||{})[u[0]])return q;const ui=m.units.findIndex(x=>x[0]==u[0]),B=ui<0?null:S.bb[ui];if(!B)return q;const extra=(p?p[1]:0)-gdy(l,B,p?p[0]:0,p?p[2]:0);return [q[0],r3(gdy(l,B,q[0],q[2])+extra),q[2]]}
+// the level's own gates (road blockers): [unit, ...]; GYAW = the direction each one has in the game (0 or 180 = bar along x)
+const GYAW=IG2DATA.gyaw;
+function gateUnits(l){const m=models[l],r=[];if(!m||!m.units)return r;for(let ui=0;ui<m.nu;ui++){const u=m.units[ui];if(/^(Path|Road)Blocker/.test(u[1])&&m.objs.some(o=>o[7]==ui&&o[1]=='Pathfinding'))r.push(u)}return r}
+// where gates are of use. The road is cut into stretches between junctions, one gate per stretch at most. A gate is of use when closing it
+// makes the way to the base longer for some spawn point (with the other gates open, or with them closed); with every gate closed the base
+// must still be reached from every spawn point. Gates that find no useful stretch still get a place that leaves the base reachable.
+function gatePlan(l,M,n,rnd){const G=ginfo(l),starts=G.stubs.map(s=>ck(...s.c)),ent=new Set(G.entries.map(e=>ck(...e.c))),pc=m=>(m&1)+(m>>1&1)+(m>>2&1)+(m>>3&1),node=k=>pc(M.get(k))!=2;
+ const goal=k=>{const m=M.get(k),[x,z]=un(k);for(let j=0;j<4;j++)if(m>>j&1&&G.pcells.has(ck(x+GD[j][0],z+GD[j][1])))return true;return false};
+ const dist=cut=>starts.map(s=>{if(cut.has(s)||!M.has(s))return 1e9;const D=new Map([[s,0]]),q=[s];for(let i=0;i<q.length;i++){const k=q[i],d=D.get(k);if(goal(k))return d;const m=M.get(k),[x,z]=un(k);for(let j=0;j<4;j++){if(!(m>>j&1))continue;const nk=ck(x+GD[j][0],z+GD[j][1]);if(!M.has(nk)||D.has(nk)||cut.has(nk))continue;D.set(nk,d+1);q.push(nk)}}return 1e9});
+ const seen=new Set(),cand=[];for(const k0 of M.keys()){if(seen.has(k0)||node(k0))continue;const seg=[k0];seen.add(k0);
+  for(const dir of [0,1])for(let k=k0;;){const m=M.get(k),[x,z]=un(k);let nx=null;for(let j=0;j<4;j++)if(m>>j&1){const nk=ck(x+GD[j][0],z+GD[j][1]);if(M.has(nk)&&!node(nk)&&!seen.has(nk)){nx=nk;break}}if(!nx)break;seen.add(nx);dir?seg.push(nx):seg.unshift(nx);k=nx}
+  const c=seg.map((k,i)=>({k,i})).filter(o=>{const m=M.get(o.k);return(m==5||m==10)&&!starts.includes(o.k)&&!ent.has(o.k)});if(c.length){c.sort((a,b)=>Math.abs(a.i-(seg.length-1)/2)-Math.abs(b.i-(seg.length-1)/2));cand.push(c[0].k)}}
+ const sum=a=>a.reduce((x,y)=>x+y,0),d0=sum(dist(new Set())),out=[];
+ for(const useful of [1,0])while(out.length<n){const cur=new Set(out.map(o=>o.k)),dc=sum(dist(cur));let best=null;
+  for(const k of cand){if(cur.has(k))continue;const [x,z]=un(k);if(out.some(o=>{const [a,b]=un(o.k);return Math.abs(a-x)+Math.abs(b-z)<2}))continue;
+   const all=dist(new Set([...cur,k]));if(all.some(d=>d>=1e9))continue;const gain=sum(dist(new Set([k])))-d0+sum(all)-dc;if(useful&&gain<=0)continue;const sc=Math.min(gain,6)+rnd()*4;if(!best||sc>best.sc)best={k,sc}}
+  if(!best)break;out.push({k:best.k,mask:M.get(best.k),useful})}
+ return out}
+// a random road: from the first free cell at every spawn point to an entrance of the base platform, or onto an earlier road
+function genRoad(l,rnd,len){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,entK=new Map(G.entries.map(e=>[ck(...e.c),e])),stubK=new Set(G.stubs.map(s=>ck(...s.c))),hard=new Set([...G.pcells,...G.fixed]);
+ const okCell=(c,k)=>c[0]>=x0&&c[0]<=x1&&c[1]>=z0&&c[1]<=z1&&!hard.has(k)&&(stubK.has(k)||entK.has(k)||!(S&&S.block.has(k)));
+ genRoad.why='';genRoad.short=false;let best=null,bestF=0,bestOk=false,tries=0;const nG=G.hasT?gateUnits(l).length:0,T0=Date.now();for(let att=0;att<(nG?1500:300);att++){if(best&&att>300&&Date.now()-T0>4000)break;const used=new Map(),paths=[],K=att<200||len>2?[.6,2.5,5,5,6][len]||2.5:.3,W=new Map();let fail=false;
+  const joinable=(k,j)=>{const u=used.get(k);return G.hasT&&u.axis>=0&&(j&1)!=u.axis};
+  for(let si=0;si<G.stubs.length&&!fail;si++){const st=G.stubs[si],own=new Set(),resv=new Set(),path=[st.c];G.stubs.forEach((o,j)=>{if(j>si)resv.add(ck(...o.c))});
+   // a cell costs more when it lies against another road, the base platform or a spawn piece
+   const w=(c,k)=>{if(!W.has(k))W.set(k,1+rnd()*K);let n=0;for(const d of GD){const q=ck(c[0]+d[0],c[1]+d[1]);if(used.has(q)||own.has(q)||hard.has(q))n++}return W.get(k)+3*n};
+   const can=(c,k)=>okCell(c,k)&&!resv.has(k)&&!used.has(k)&&!own.has(k);
+   const route=(from,goal,fin)=>{const fk=ck(...from),D=new Map([[fk,{c:from,k:fk,d:0,p:null}]]),done=new Set();
+    for(;;){let b=null;for(const v of D.values())if(!done.has(v.k)&&(!b||v.d<b.d))b=v;if(!b)return null;done.add(b.k);if(b.goal){const r=[];for(let v=b;v;v=v.p)r.push(v.c);return r.reverse()}
+     for(let j=0;j<4;j++){const c=[b.c[0]+GD[j][0],b.c[1]+GD[j][1]],k=ck(...c);if(done.has(k))continue;let g=false;
+      if(used.has(k)){if(!(fin&&fin.join&&joinable(k,j)))continue;g=true}else{if(!can(c,k))continue;if(entK.has(k)){if(!(fin&&fin.entry))continue;g=true}else if(goal&&k==goal)g=true}
+      const d=b.d+w(c,k),o=D.get(k);if(!o||d<o.d)D.set(k,{c,k,d,p:b,goal:g})}}};
+   const sk=ck(...st.c);if(used.has(sk)){fail=true;break}own.add(sk);
+   if(!entK.has(sk)){const nw=len>2?Math.max(0,[6,9][len-3]-Math.floor(att/30)-(si?1:0)):Math.max(0,(att<200?[0,2,4][len]:0)-(att<100?0:1)-(si?1:0));
+    for(let q=0;q<nw;q++)for(let t=0;t<12;t++){const c=[x0+Math.floor(rnd()*(x1-x0+1)),z0+Math.floor(rnd()*(z1-z0+1))],k=ck(...c),tl=path[path.length-1];if(entK.has(k)||Math.abs(c[0]-tl[0])+Math.abs(c[1]-tl[1])<3||!can(c,k))continue;
+     const seg=route(tl,k,null);if(seg){for(const s of seg.slice(1)){path.push(s);own.add(ck(...s))}break}}
+    const tl=path[path.length-1],join=si>0&&G.hasT&&rnd()<.5,seg=route(tl,null,{join,entry:!join})||route(tl,null,{join:!join&&G.hasT&&si>0,entry:join});if(!seg){fail=true;break}for(const s of seg.slice(1))path.push(s)}
+   path.forEach((c,i)=>{const k=ck(...c);if(used.has(k)){used.get(k).axis=-1;return}const e=entK.get(k),a=i?path[i-1]:[c[0]+GD[st.from][0],c[1]+GD[st.from][1]],b=i<path.length-1?path[i+1]:e?[c[0]+GD[e.dir][0],c[1]+GD[e.dir][1]]:null;
+    used.set(k,{p:si,axis:!b?-1:a[1]==b[1]&&a[0]!=b[0]?0:a[0]==b[0]&&a[1]!=b[1]?1:-1})});paths.push(path)}
+  if(!fail){const R=roadMasks(l,paths);if(!R.errs.length){const P=roadPlan(l,R.M),f=P.n/P.max,long=len>2,lo=(long||att<150?[0,.55,.8,1.2,1.6][len]:0)*(nG?.7:1),hi=[.6,.85,1,1.6,2.2][len]*(nG?.85:1);if(!P.fits)genRoad.why='room';
+   const ok=P.fits&&((f>=lo&&f<=hi)||(!long&&att>=250));if(ok||(P.fits&&long&&f<=hi)){
+    if(nG){const loops=paths.loops=[];
+     for(let li=0;li<nG+1;li++)for(let t=0;t<40;t++){const ks=[...used.keys()].filter(k=>used.get(k).axis>=0&&!entK.has(k)&&!stubK.has(k)&&!hard.has(k));if(!ks.length)break;
+      const ak=ks[Math.floor(rnd()*ks.length)],A=un(ak),j0=[0,1,2,3].filter(j=>(j&1)!=used.get(ak).axis)[rnd()<.5?0:1],c1=[A[0]+GD[j0][0],A[1]+GD[j0][1]],k1=ck(...c1);
+      const free=(c,k)=>okCell(c,k)&&!used.has(k)&&!entK.has(k)&&!stubK.has(k);if(!free(c1,k1))continue;
+      const wl=(c,k)=>{if(!W.has(k))W.set(k,1+rnd()*K);let n=0;for(const d of GD){const q=ck(c[0]+d[0],c[1]+d[1]);if(used.has(q)||hard.has(q))n++}return W.get(k)+4*n};
+      const D=new Map([[k1,{c:c1,k:k1,d:0,n:1,p:null}]]),done=new Set();let hit=null;
+      while(!hit){let b=null;for(const v of D.values())if(!done.has(v.k)&&(!b||v.d<b.d))b=v;if(!b)break;done.add(b.k);if(b.goal){hit=b;break}
+       for(let j=0;j<4;j++){const c=[b.c[0]+GD[j][0],b.c[1]+GD[j][1]],k=ck(...c);if(done.has(k))continue;let g=false;
+        if(used.has(k)){const u=used.get(k);if(k==ak||b.n<3||u.axis<0||(j&1)==u.axis||entK.has(k)||stubK.has(k)||hard.has(k)||Math.abs(c[0]-A[0])+Math.abs(c[1]-A[1])<3)continue;g=true}else if(!free(c,k))continue;
+        const d=b.d+(g?0:wl(c,k)),o=D.get(k);if(!o||d<o.d)D.set(k,{c,k,d,n:b.n+1,p:b,goal:g})}}
+      if(!hit)continue;const lp=[];for(let v=hit;v;v=v.p)lp.push(v.c);lp.push(A);lp.reverse();
+      lp.forEach((c,i)=>{const k=ck(...c);if(!i||i==lp.length-1){used.get(k).axis=-1;return}const a=lp[i-1],b=lp[i+1];used.set(k,{p:-1,axis:a[1]==b[1]&&a[0]!=b[0]?0:a[0]==b[0]&&a[1]!=b[1]?1:-1})});loops.push(lp);break}
+     // a side road that is never on the shortest way, whatever gates are closed, is of no use: it is taken out and the gates are planned again
+     for(;;){const R=roadMasks(l,paths);if(!R.errs.length&&roadPlan(l,R.M).fits){paths.gates=gatePlan(l,R.M,nG,rnd);const use=roadUse(l,R.M,paths.gates),dead=loops.findIndex(lp=>!lp.slice(1,-1).some(c=>use.has(ck(...c))));
+       if(dead>=0){loops.splice(dead,1);continue}paths.dead=[...R.M.keys()].filter(k=>!use.has(k)).length;break}if(!loops.length){paths.gates=[];paths.dead=0;break}loops.pop()}}
+    const ng=nG?paths.gates.filter(g=>g.useful).length:0;const nd=nG?paths.dead||0:0;if(ok&&ng==nG&&!nd)return paths;const sc=ng*100+(nG?paths.gates.length*10:0)+(ok?5:0)+f-nd*3;if(sc>bestF){bestF=sc;best=paths;bestOk=ok}if(nG&&ok&&++tries>=700)break}}}}
+ genRoad.short=!!best&&!bestOk;return best}
+// the road cells that lie on a shortest way from a spawn point to the base, for some choice of open and closed gates
+// (enemies are taken to walk the shortest open way). A cell that is never in this set is road that is never used.
+function roadUse(l,M,gates){const G=ginfo(l),starts=G.stubs.map(s=>ck(...s.c)).filter(k=>M.has(k)),gk=gates.map(g=>g.k),use=new Set();
+ const goal=k=>{const m=M.get(k),[x,z]=un(k);for(let j=0;j<4;j++)if(m>>j&1&&G.pcells.has(ck(x+GD[j][0],z+GD[j][1])))return true;return false};
+ const nb=(k,cut,f)=>{const m=M.get(k),[x,z]=un(k);for(let j=0;j<4;j++)if(m>>j&1){const n=ck(x+GD[j][0],z+GD[j][1]);if(M.has(n)&&!cut.has(n))f(n)}};
+ for(let c=0;c<1<<gk.length;c++){const cut=new Set(gk.filter((_,i)=>c>>i&1)),db=new Map(),q=[];for(const k of M.keys())if(!cut.has(k)&&goal(k)){db.set(k,0);q.push(k)}
+  for(let i=0;i<q.length;i++)nb(q[i],cut,n=>{if(!db.has(n)){db.set(n,db.get(q[i])+1);q.push(n)}});
+  for(const s of starts){if(cut.has(s)||!db.has(s))continue;const D=db.get(s),ds=new Map([[s,0]]),q2=[s];
+   for(let i=0;i<q2.length;i++){const k=q2[i];if(ds.get(k)+db.get(k)!=D)continue;use.add(k);nb(k,cut,n=>{if(!ds.has(n)&&db.has(n)){ds.set(n,ds.get(k)+1);q2.push(n)}})}}}
+ return use}
+// which sides of every road cell are open, and whether the design is a road the game's tiles can make
+function roadMasks(l,paths){const G=ginfo(l),S=gscen(l),M=new Map(),errs=[],seen=new Map(),add=(c,j)=>{const k=ck(...c);M.set(k,(M.get(k)||0)|1<<j)},[x0,x1,z0,z1]=G.b;
+ if(!Array.isArray(paths)||paths.length!=G.stubs.length)return {M,errs:[`give exactly ${G.stubs.length} road(s), one for every spawn point`]};
+ paths.forEach((p,pi)=>{const st=G.stubs[pi];if(!Array.isArray(p)||!p.length||!p.every(c=>Array.isArray(c)&&c.length==2&&c.every(Number.isInteger))){errs.push(`road ${pi+1} is not a list of [x,z] cells`);return}
+  if(p[0][0]!=st.c[0]||p[0][1]!=st.c[1]){errs.push(`road ${pi+1} must start at [${st.c}]`);return}add(p[0],st.from);
+  for(let i=0;i<p.length;i++){const c=p[i],k=ck(...c),last=i==p.length-1;let joined=false;
+   if(i){const a=p[i-1],j=GD.findIndex(d=>d[0]==c[0]-a[0]&&d[1]==c[1]-a[1]);if(j<0){errs.push(`road ${pi+1}: [${a}] and [${c}] are not next to each other`);return}add(a,j);add(c,(j+2)&3)}
+   if(seen.has(k)){if(!(last&&i&&seen.get(k)!=pi)){errs.push(`road ${pi+1} uses cell [${c}] twice`);return}joined=true}
+   else{seen.set(k,pi);if(c[0]<x0||c[0]>x1||c[1]<z0||c[1]>z1){errs.push(`road ${pi+1}: [${c}] is outside the map`);return}if(G.pcells.has(k)||G.fixed.has(k)){errs.push(`road ${pi+1}: [${c}] is on the base platform or on a spawn piece`);return}if(S&&S.block.has(k)){errs.push(`road ${pi+1}: [${c}] is blocked by a large object`);return}}
+   if(last&&!joined){const e=G.entries.find(e=>e.c[0]==c[0]&&e.c[1]==c[1]);if(!e){errs.push(`road ${pi+1} must end on a base entrance (${G.entries.map(e=>'['+e.c+']').join(' or ')}) or on a cell of an earlier road`);return}add(c,e.dir)}}});
+ for(const p of paths.loops||[]){if(!Array.isArray(p)||p.length<4||!p.every(c=>Array.isArray(c)&&c.length==2&&c.every(Number.isInteger))){errs.push('a side road must be a list of at least 4 [x,z] cells');continue}
+  for(let i=0;i<p.length;i++){const c=p[i],k=ck(...c),end=!i||i==p.length-1;
+   if(i){const a=p[i-1],j=GD.findIndex(d=>d[0]==c[0]-a[0]&&d[1]==c[1]-a[1]);if(j<0){errs.push(`side road: [${a}] and [${c}] are not next to each other`);break}add(a,j);add(c,(j+2)&3)}
+   if(end){if(!seen.has(k)||G.pcells.has(k)||G.fixed.has(k)){errs.push(`a side road must start and end on a road cell, not at [${c}]`);break}}
+   else{if(seen.has(k)||c[0]<x0||c[0]>x1||c[1]<z0||c[1]>z1||G.pcells.has(k)||G.fixed.has(k)||(S&&S.block.has(k))){errs.push(`side road: [${c}] cannot be used`);break}seen.set(k,-1)}}}
+ if(errs.length)return {M,errs};
+ for(const [k,m] of M)if(!G.need[m])errs.push(`this level has no road tile for the junction at [${k}]`);
+ return {M,errs:errs.slice(0,6)}}
+// tiles of the level are re-used by moving them (a moved tile keeps its direction); only what is still missing is added as a copy,
+// and copies must fit in the room the level file has left (LEVELS[l].cap, measured by tools/cap_export.py)
+function roadPlan(l,M){const G=ginfo(l),cap=LEVELS[l].cap||{room:1e9,cost:{}},pool=new Map(),need=new Map(M),move=[],add=[],del=[];let cost=0,keep=0;
+ for(const t of G.tiles.values()){if(G.fixed.has(t.k))continue;if(need.get(t.k)===t.mask){need.delete(t.k);keep++}else{if(!pool.has(t.mask))pool.set(t.mask,[]);pool.get(t.mask).push(t)}}
+ for(const [k,mask] of need){const nd=G.need[mask];let p=pool.get(mask);if(!(p&&p.length)&&nd.alt)p=pool.get(nd.alt);if(p&&p.length)move.push([p.pop(),k]);else{cost+=cap.cost[nd.ty]||12000;add.push([k,mask])}}
+ for(const p of pool.values())del.push(...p);const max=[...G.tiles.values()].filter(t=>!G.fixed.has(t.k)).length,lim=Math.round(max*2.2);return {keep,move,add,del,cost,n:M.size,max,lim,fits:cost<=cap.room*.95&&M.size<=lim}}
+function applyRoad(l,paths){const G=ginfo(l),m=models[l],RM=roadMasks(l,paths).M,P=roadPlan(l,RM),sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{},unit=id=>m.units.find(u=>u[0]==id),rec=u=>({n:u[1],f:[u[2],u[3],u[4]]});
+ for(const k in sm)if(sm[k].src)delete sm[k];for(const t of G.tiles.values()){delete sd[t.it.id];delete sm[t.it.id]}
+ for(const [t,k] of P.move){const [x,z]=un(k),u=unit(t.it.id);sm[u[0]]=Object.assign({d:[r3(x-u[2]),0,r3(z-u[4])]},rec(u))}
+ for(const t of P.del){const u=unit(t.it.id);if(u)sd[u[0]]=rec(u)}
+ delete gmods[l];
+ {const gs=gateUnits(l),plan=gs.length?paths.gates||gatePlan(l,RM,gs.length,mrand(7)):[];P.gates=0;P.weak=0;P.gone=0;gs.forEach((u,i)=>{delete sm[u[0]];delete sd[u[0]];const g=plan[i];if(!g){sd[u[0]]=rec(u);P.gone++;return}
+   const [x,z]=un(g.k),yaw=(GYAW[l]||{})[u[0]]||0;sm[u[0]]=Object.assign({d:[r3(x-u[2]),0,r3(z-u[4])]},rec(u));if((yaw-(g.mask==10?0:90))%180)sm[u[0]].a=90;P.gates++;if(!g.useful)P.weak++})}
+ let key=Math.min(0,...Object.keys(sm).map(Number));for(const [k,mask] of P.add){const [x,z]=un(k),nd=G.need[mask],u=unit(nd.src);sm[--key]={d:[r3(x-u[2]),0,r3(z-u[4])],n:u[1].replace(/ \(\d+\)$/,'')+' (added)',f:[u[2],u[3],u[4]],src:nd.src,rot:nd.rot}}
+ if(amods[l]){delete amods[l].road;areaTidy(l)}return P}
+// build zones go next to the road; the platforms follow the zones they stand on. A zone may lie on a stone (the user: the player blasts the stone first)
+const roadOpen=(l,x,z)=>{const a=LEVELS[l].areas&&LEVELS[l].areas.road;if(!a)return false;const u=areaBits(l,'road'),e=effArea(l,'road');for(const dx of [-.15,0,.15])for(const dz of [-.15,0,.15]){const c=Math.round((x+dx-a.x)/a.ns),r=Math.round((z+dz-a.z)/a.ns);if(c<0||r<0||c>=a.w||r>=a.d)continue;const i=r*a.w+c;if(e[i]!==undefined?e[i]:u[i])return true}return false};
+// no build zone directly next to a spawn point (asked by the user): not in the eight cells around it, and not side to side with its fixed piece
+function spawnNear(l,x,z){const G=ginfo(l);return G.spawns.some(s=>Math.abs(Math.round(s.x)-x)<=1&&Math.abs(Math.round(s.z)-z)<=1)||GD.some(d=>G.fixed.has(ck(x+d[0],z+d[1])))}
+function genZones(l,road,rnd){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,sp=new Set(G.spawns.map(s=>ck(Math.round(s.x),Math.round(s.z)))),c=[],R=[...road].map(un);
+ for(let x=x0-1;x<=x1+1;x++)for(let z=z0-1;z<=z1+1;z++){const k=ck(x,z);if(road.has(k)||G.pcells.has(k)||G.fixed.has(k)||sp.has(k)||spawnNear(l,x,z)||roadOpen(l,x,z))continue;let d=9;for(const [a,b] of R){const q=Math.max(Math.abs(a-x),Math.abs(b-z))+(a!=x&&b!=z?.4:0);if(q<d)d=q}
+  const big=S&&S.block.has(k)&&!S.rock.has(k);c.push([d+rnd()*.9+(x<x0||x>x1||z<z0||z>z1?1.5:0)+(big?4:0),x,z,d==1&&!big])}
+ // at least half of the build zones lie against the road, side to side (asked by the user), as far as there are such cells
+ c.sort((a,b)=>a[0]-b[0]);const N=G.zones.length,first=c.filter(v=>v[3]).slice(0,Math.ceil(N/2)),got=new Set(first),all=[...first,...c.filter(v=>!got.has(v))];return all.slice(0,N).map(v=>[v[1],v[2]])}
+function applyZones(l,cells){const G=ginfo(l),want=new Map(cells.map(c=>[ck(...c),c])),free=[];
+ for(const z of G.zones){const k=ck(Math.round(z.x),Math.round(z.z));if(want.has(k)){want.delete(k);put(l,z.id,orig(z))}else free.push(z)}
+ const rest=[...want.values()];free.forEach((z,i)=>put(l,z.id,rest[i]?[rest[i][0],z.y,rest[i][1]]:orig(z)));
+ for(const t of G.tps)if(t.z){const p=pos(l,t.z);put(l,t.p.id,[p[0],t.p.y,p[2]])}}
+function applyCrates(l,occ,rnd){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,c=[];for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=ck(x,z);if(!occ.has(k)&&!(S&&(S.block.has(k)||S.rock.has(k))))c.push([rnd(),x,z])}c.sort((a,b)=>a[0]-b[0]);
+ let n=0;LEVELS[l].items.filter(i=>i.kind=='crate').forEach((it,i)=>{const v=c[i];if(v){const x=r3(v[1]+(rnd()-.5)*.5),z=r3(v[2]+(rnd()-.5)*.5);put(l,it.id,[x,r3(Math.max(0,S?S.F.ground(x,z):0)+GROUND),z]);n++}});return n}
+function applyScenery(l,occ,shuffle,rnd){const S=gscen(l),G=ginfo(l),[x0,x1,z0,z1]=G.b,sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{},tiny=new Map(),big=new Map(),go=[],F=S.F,full=(o,dx,dz)=>{const r=new Set(cellsOf(o.b,dx,dz)),n=new Map(),di=Math.round(dx*10),dj=Math.round(dz*10);for(const k of o.fp){const c=ck(Math.round(F.X+(k%F.W+di+.5)*.1),Math.round(F.Z+(Math.floor(k/F.W)+dj+.5)*.1)),v=(n.get(c)||0)+1;n.set(c,v);if(v==4)r.add(c)}return [...r]},rec=o=>({n:o.u[1],f:[o.u[2],o.u[3],o.u[4]]});let moved=0,gone=0;
+ for(const o of S.mov){delete sm[o.u[0]];delete sd[o.u[0]];const cs=full(o,0,0);if(cs.some(k=>occ.has(k))||(shuffle&&o.cx>=x0-.5&&o.cx<=x1+.5&&o.cz>=z0-.5&&o.cz<=z1+.5))go.push(o);else cs.forEach(k=>big.set(k,(big.get(k)||0)+1))}
+ go.sort((a,b)=>(b.b[1]-b.b[0])*(b.b[3]-b.b[2])-(a.b[1]-a.b[0])*(a.b[3]-a.b[2]));
+ for(const o of go){let ok=false;const w=o.b[1]-o.b[0],d=o.b[3]-o.b[2],half=v=>v>1.2&&Math.round(v)%2==0?.5:v<.7?(rnd()-.5)*.5:0;
+  const small=w<.9&&d<.9;for(let t=0;t<480&&!ok;t++){const e=t<160?1:4,lim=t<320?1:2,dx=x0-e+Math.floor(rnd()*(x1-x0+1+2*e))+half(w)-o.cx,dz=z0-e+Math.floor(rnd()*(z1-z0+1+2*e))+half(d)-o.cz,cs=full(o,dx,dz);
+   if(cs.some(k=>occ.has(k)||(small?(tiny.get(k)||0)>=3||(big.get(k)||0)>=lim:(big.get(k)||0)>=lim||(lim<2&&tiny.has(k)))||S.block.has(k)||S.rock.has(k)||G.pcells.has(k)||G.fixed.has(k)))continue;let dy=gdy(l,o.b,dx,dz);const g1=gmed(F,o.b,dx,dz),nx=o.cx+dx,nz=o.cz+dz,inMap=nx>x0-1&&nx<x1+1&&nz>z0-1&&nz<z1+1;if(g1<-.3||(g1>.6&&inMap))continue;if(g1>.6)dy=0;
+    cs.forEach(k=>(small?tiny:big).set(k,((small?tiny:big).get(k)||0)+1));sm[o.u[0]]=Object.assign({d:[r3(dx),dy,r3(dz)]},rec(o));ok=true;moved++}
+  if(!ok){const cs=full(o,0,0);if(cs.some(k=>occ.has(k))){sd[o.u[0]]=rec(o);gone++}else cs.forEach(k=>big.set(k,(big.get(k)||0)+1))}}
+ return [moved,gone]}
+// after a level is made: road cells where something higher than 25 cm still stands (fixed things and scenery at its new place)
+function roadCheck(l,cells){const S=gscen(l),F=S.F,sm=smods[l]||{},sd=sdel[l]||{},g=new Uint8Array(F.W*F.D);for(let i=0;i<g.length;i++)g[i]=F.st[i]|F.tr[i];
+ for(const o of S.mov){if(sd[o.u[0]])continue;const c=sm[o.u[0]],di=c?Math.round(c.d[0]*10):0,dj=c?Math.round(c.d[2]*10):0;for(const k of o.fp){const i=k%F.W+di,j=Math.floor(k/F.W)+dj;if(i>=0&&j>=0&&i<F.W&&j<F.D)g[j*F.W+i]=1}}
+ const G=ginfo(l),bad=[];for(const k of cells){const [x,z]=un(k);if(F.inCell(g,x,z)>=5&&!(G.tiles.has(k)&&F.inCell(F.st,x,z)+F.inCell(F.tr,x,z)>=5))bad.push([x,z])}return bad}
+// the hero and air areas follow the new level: the closed cells around a moved or removed object open (unless something else
+// still stands there) and the same pattern closes at its new place; the new road is opened in both, new build zones in the hero area
+function applyAreas(l,roadCells,zoneCells){const S=gscen(l),G=ginfo(l),L=LEVELS[l],F=S.F,sm=smods[l]||{},sd=sdel[l]||{},[x0,x1,z0,z1]=G.b,stay=new Uint8Array(F.W*F.D);let n=0;if(!L.areas)return 0;
+ for(let i=0;i<stay.length;i++)stay[i]=F.st[i]|F.tr[i];for(const o of S.mov)if(!sm[o.u[0]]&&!sd[o.u[0]])for(const k of o.fp)stay[k]=1;
+ const near=(x,z)=>{const i=Math.floor((x-F.X)*10),j=Math.floor((z-F.Z)*10);for(let b=j-2;b<=j+2;b++)for(let a=i-2;a<=i+2;a++)if(a>=0&&b>=0&&a<F.W&&b<F.D&&stay[b*F.W+a])return true;return false};
+ const gone=S.mov.filter(o=>o.fp.length&&(sm[o.u[0]]||sd[o.u[0]]));
+ for(const nm of ['hero','air']){const a=L.areas[nm];if(amods[l])delete amods[l][nm];if(!a)continue;const u=areaBits(l,nm),val=new Map(),R=Math.round(.2/a.ns);
+  const pat=o=>{const s=new Set();for(const k of o.fp){const c=Math.round((F.X+(k%F.W+.5)*.1-a.x)/a.ns),r=Math.round((F.Z+(Math.floor(k/F.W)+.5)*.1-a.z)/a.ns);for(let rr=r-R;rr<=r+R;rr++)for(let cc=c-R;cc<=c+R;cc++)if(cc>=0&&rr>=0&&cc<a.w&&rr<a.d&&!u[rr*a.w+cc])s.add(rr*a.w+cc)}return s},P=gone.map(pat);
+  P.forEach(s=>{for(const i of s){const x=a.x+(i%a.w)*a.ns,z=a.z+Math.floor(i/a.w)*a.ns;if(x>x0-1&&x<x1+1&&z>z0-1&&z<z1+1&&!near(x,z))val.set(i,1)}});
+  gone.forEach((o,q)=>{const c=sm[o.u[0]];if(!c||sd[o.u[0]])return;const dc=Math.round(c.d[0]/a.ns),dr=Math.round(c.d[2]/a.ns);for(const i of P[q]){const cc=i%a.w+dc,rr=Math.floor(i/a.w)+dr;if(cc>=0&&rr>=0&&cc<a.w&&rr<a.d)val.set(rr*a.w+cc,0)}});
+  const sq=k=>{const [x,z]=un(k);for(let r=Math.round((z-.5+a.ns/2-a.z)/a.ns);r<=Math.round((z+.5-a.ns/2-a.z)/a.ns);r++)for(let c=Math.round((x-.5+a.ns/2-a.x)/a.ns);c<=Math.round((x+.5-a.ns/2-a.x)/a.ns);c++)if(c>=0&&r>=0&&c<a.w&&r<a.d)val.set(r*a.w+c,1)};
+  roadCells.forEach(sq);if(nm=='hero')zoneCells.forEach(sq);
+  const ov={};let m=0;for(const [i,v] of val)if(u[i]!=v){ov[i]=v;m++}if(m){(amods[l]=amods[l]||{})[nm]=ov;n+=m}}
+ areaTidy(l);return n}
+function applyFloor(l,rnd){const F=floors[l],G=ginfo(l);if(!F||!F.ready)return 0;const [x0,x1,z0,z1]=G.b,cs=F.w/FRES,mats=F.layers.map((L,i)=>L&&i<4?i:-1).filter(i=>i>=0),B=F.base;if(mats.length<2)return 0;
+ F.P.fill(-1);const n=6+Math.floor(rnd()*5);
+ for(let q=0;q<n;q++){const R=(.7+rnd()*1.2)/cs,k=mats[Math.floor(rnd()*mats.length)],cx=(x0+rnd()*(x1-x0)-F.x)/cs,cz=(z0+rnd()*(z1-z0)-F.z)/cs;
+  for(let z=Math.max(0,Math.floor(cz-R));z<=Math.min(FRES-1,Math.ceil(cz+R));z++)for(let x=Math.max(0,Math.floor(cx-R));x<=Math.min(FRES-1,Math.ceil(cx+R));x++){const d=Math.hypot(x+.5-cx,z+.5-cz)/R;if(d>1)continue;let a=Math.min(1,(1-d)/.6);a=a*a*(3-2*a);if(a<.01)continue;
+   const i=z*FRES+x,o=i*4,p=F.P[i],s=p>=0?[p>>>24,(p>>>16)&255,(p>>>8)&255,p&255]:[B[o],B[o+1],B[o+2],B[o+3]];F.P[i]=fpack(...s.map((v,j)=>Math.round(v+((j==k?255:0)-v)*a)))}}
+ for(let i=0;i<FRES*FRES;i++)floorCol(F,i);F.dirty=true;floorRuns(l);return n}
+// waves: the same number of waves, about as heavy as the game's own times the chosen difficulty; boss groups are kept as they are
+function wkeep(l){const O=LEVELS[l].waves.streams,keep=new Set(O.filter(s=>/^Boss/.test(s[2])).map(s=>s[0]));for(let ch=true;ch;){ch=false;for(const s of O)if(s[4]&&keep.has(s[0])!=keep.has(s[3])&&O.some(p=>p[0]==s[3])){keep.add(s[0]);keep.add(s[3]);ch=true}}return keep}
+function genWaves(l,rnd,diff){const O=LEVELS[l].waves.streams,keep=wkeep(l),nW=Math.max(...O.map(s=>s[1])),sp=[...new Set(O.filter(s=>!s[4]).map(s=>s[3]))],free=O.filter(s=>!keep.has(s[0])),plain=free.filter(s=>!s[4]&&!CARRY.test(s[2])),per={};
+ const tough=e=>EDEF[e].hp+EDEF[e].sh,pool=[...new Set(plain.map(s=>s[2]))].sort((a,b)=>tough(a)-tough(b)),pick=a=>a[Math.floor(rnd()*a.length)];for(const s of plain)(per[s[2]]=per[s[2]]||[]).push(s[6]);
+ const med=e=>{const a=(per[e]||[3000]).slice().sort((x,y)=>x-y);return a[a.length>>1]||3000},car=free.filter(s=>!s[4]&&CARRY.test(s[2])&&free.some(c=>c[4]&&c[3]==s[0]));
+ if(!pool.length)return O.map(s=>s.slice());let id=Math.max(9000,...O.map(s=>s[0]));const out=O.filter(s=>keep.has(s[0])).map(s=>s.slice());
+ // the waves get heavier (asked by the user): the weights of the game's own waves are handed out from light to heavy, each with some chance in it,
+ // and the first wave is always the lightest
+ const ws=[],ownB=w=>free.filter(s=>s[1]==w&&!s[4]).reduce((a,s)=>a+s[7]*(s[8]+s[9]),0),wsum=w=>out.filter(s=>s[1]==w&&!s[4]).reduce((a,s)=>a+s[7]*(s[8]+s[9]),0);
+ for(let w=1;w<=nW;w++)if(ownB(w)||!out.some(s=>s[1]==w&&!s[4]))ws.push(w);
+ const wv=ws.map(w=>ownB(w)||pool.length*200).sort((a,b)=>a-b),tgt={};ws.forEach((w,i)=>tgt[w]=wv[i]*diff*(.85+.3*rnd()));
+ if(ws.length>1){const mn=Math.min(...ws.slice(1).map(w=>tgt[w]));if(tgt[ws[0]]>mn*.85)tgt[ws[0]]=mn*.85}
+ for(let w=1;w<=nW;w++){const ow=free.filter(s=>s[1]==w&&!s[4]);if(tgt[w]===undefined)continue;let B=tgt[w];
+  const g=Math.max(1,ow.length+Math.floor(rnd()*3)-1),span=Math.max(4000,...ow.map(s=>s[5])),top=Math.min(pool.length,Math.max(1,Math.ceil(pool.length*w/nW)+1));let t=0;
+  if(car.length&&w>nW/2&&rnd()<.45){const c=pick(car),n=1+Math.floor(rnd()*2),cid=++id,d=EDEF[c[2]];out.push([cid,w,c[2],pick(sp),0,Math.round(rnd()*8)*1000,c[6],n,d.hp,d.sh,d.rw]);B-=n*(d.hp+d.sh)*.5;for(const ch of free)if(ch[4]&&ch[3]==c[0]){const v=ch.slice();v[0]=++id;v[1]=w;v[3]=cid;out.push(v)}}
+  const gs=[];for(let i=0;i<g;i++){const e=pool[Math.floor(Math.pow(rnd(),.7)*top)],d=EDEF[e],n=Math.max(1,Math.min(40,Math.round(Math.max(0,B)/g*(.6+.8*rnd())/(tough(e)||1))));
+   gs.push([++id,w,e,pick(sp),0,t,n>1?Math.max(300,Math.round(med(e)*(.7+.6*rnd())/100)*100):med(e),n,d.hp,d.sh,d.rw]);t+=Math.round(span/g*(.5+rnd())/500)*500}
+  // corruptors never walk to the base (told by the user): a wave is never corruptors only, and they always start while a group of other enemies is coming in
+  const walk=pool.filter(e=>!LONER.test(e)),others=()=>[...out,...gs].filter(s=>s[1]==w&&!s[4]&&!LONER.test(s[2]));
+  if(walk.length){if(!others().length){const s=gs[0],e=pick(walk.slice(0,Math.max(1,Math.ceil(walk.length*w/nW)))),d=EDEF[e],n=Math.max(1,Math.min(40,Math.round(Math.max(0,B)/g/(tough(e)||1))));s[2]=e;s[5]=0;s[6]=n>1?Math.max(300,Math.round(med(e)/100)*100):med(e);s[7]=n;s[8]=d.hp;s[9]=d.sh;s[10]=d.rw}
+   const ot=others();for(const s of gs)if(LONER.test(s[2])){const o=pick(ot),end=o[5]+o[6]*(o[7]-1);s[5]=Math.min(end,o[5]+Math.floor(rnd()*(end-o[5])/500)*500)}}
+  out.push(...gs)}
+ if(ws.length>1){const w1=ws[0],mn=Math.min(...ws.slice(1).map(wsum));for(let i=0;i<300&&wsum(w1)>=mn;i++){const s=out.filter(s=>s[1]==w1&&!s[4]&&s[7]>1).sort((a,b)=>b[7]*(b[8]+b[9])-a[7]*(a[8]+a[9]))[0];if(!s)break;s[7]--}
+  const ot=out.filter(s=>s[1]==w1&&!s[4]&&!LONER.test(s[2]));for(const s of out)if(s[1]==w1&&!s[4]&&LONER.test(s[2])&&ot.length&&!ot.some(o=>s[5]>=o[5]&&s[5]<=o[5]+o[6]*(o[7]-1)))s[5]=ot[0][5]}
+ return out.sort((a,b)=>a[1]-b[1])}
+// one undo step for everything a design changes
+const snapAll=l=>JSON.stringify([mods,smods,sdel,amods,fmods,wmods,mmods,opts,gmods].map(o=>o[l]===undefined?null:o[l]));
+function restoreAll(l,j){const v=JSON.parse(j);[mods,smods,sdel,amods,fmods,wmods,mmods,opts,gmods].forEach((o,i)=>{if(v[i]===null)delete o[l];else o[l]=v[i]});for(const k in AREA)delete aimg[l+k];floorSync(l);scen=null;sel=null;group.clear();$('wlist').dataset.k='';persist();render()}
+function makeLevel(l,des,rnd){const G=ginfo(l),S=gscen(l),out=[];undo.push([{l,all:snapAll(l)}]);let road=new Set(G.tiles.keys());
+ if(des.roads){const P=applyRoad(l,des.roads),n=P.keep+P.move.length+P.add.length,nadd=P.add.length;RV++;road=new Set(G.fixed);[...des.roads,...(des.roads.loops||[])].forEach(p=>p.forEach(c=>road.add(ck(...c))));const nl=(des.roads.loops||[]).length;out.push(`a road of ${n} tiles`+(nadd?` (${nadd} of them added copies)`:'')+(nl?` with ${nl} side road${nl>1?'s':''}`:''));if(P.gates)out.push(`${P.gates} gate${P.gates>1?'s':''} placed`+(P.weak?` (${P.weak} where closing it changes little)`:''));if(P.gone)out.push(`NOTE: ${P.gone} gate${P.gone>1?'s':''} removed, no place was found where the base stays reachable`);if(des.roads.dead)out.push(`NOTE: ${des.roads.dead} road tile${des.roads.dead>1?'s are':' is'} never on the shortest way`)}
+ if(des.roads&&S){const sd=sdel[l]=sdel[l]||{};for(const p of S.peb)delete sd[p.u[0]]}
+ const occ=new Set([...road,...G.pcells]);
+ if(des.zones){const z=(des.zones=='auto'?[]:des.zones).filter(c=>!occ.has(ck(...c))&&!roadOpen(l,c[0],c[1])&&!spawnNear(l,c[0],c[1])),have=new Set(z.map(c=>ck(...c)));for(const c of genZones(l,road,rnd))if(z.length<G.zones.length&&!have.has(ck(...c)))z.push(c);applyZones(l,z.slice(0,G.zones.length));out.push(G.zones.length+' build zones')}
+ // blast stones: one that lay on a build zone goes along with that zone, the others each get a build zone of their own by chance (in the game 67 of 82 lie on a zone)
+ if((des.zones||des.roads)&&S&&S.min.length){const sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{},taken=new Set();let n=0,gone=0;
+  const own=S.min.map(o=>{const c=ck(Math.round(o.u[2]),Math.round(o.u[4])),z=G.zones.find(z=>!taken.has(z.id)&&ck(Math.round(z.x),Math.round(z.z))==c);if(z)taken.add(z.id);return z});
+  // always on a build zone that lies against the road, side to side (asked by the user); only when no such zone is left it keeps its own or takes any
+  const adj=z=>{const q=pos(l,z),x=Math.round(q[0]),y=Math.round(q[2]);return GD.some(d=>road.has(ck(x+d[0],y+d[1])))};
+  S.min.forEach((o,i)=>{let z=own[i];if(!z||!adj(z)){const fr=G.zones.filter(z=>!taken.has(z.id)&&adj(z)),any=G.zones.filter(z=>!taken.has(z.id));if(fr.length){if(z)taken.delete(z.id);z=fr[Math.floor(rnd()*fr.length)];taken.add(z.id)}else if(!z){if(!any.length){sd[o.u[0]]={n:o.u[1],f:[o.u[2],o.u[3],o.u[4]]};delete sm[o.u[0]];gone++;return}z=any[Math.floor(rnd()*any.length)];taken.add(z.id)}}
+   const q=pos(l,z),dx=r3(q[0]-(own[i]==z?z.x:o.u[2])),dz=r3(q[2]-(own[i]==z?z.z:o.u[4]));delete sd[o.u[0]];if(!dx&&!dz){delete sm[o.u[0]];return}sm[o.u[0]]={d:[dx,gdy(l,o.b,dx,dz),dz],n:o.u[1],f:[o.u[2],o.u[3],o.u[4]]};n++});
+  if(gone)out.push(gone+' blast stone'+(gone>1?'s':'')+' taken away (no build zone left for '+(gone>1?'them':'it')+')');
+  if(n)out.push(n+' blast stone'+(n>1?'s':'')+' moved with '+(n>1?'their build zones':'its build zone'))}
+ for(const z of G.zones){const p=pos(l,z);occ.add(ck(Math.round(p[0]),Math.round(p[2])))}
+ if(des.crates){const n=applyCrates(l,occ,rnd);out.push(n+' hidden crates')}for(const it of LEVELS[l].items)if(it.kind=='crate'){const p=pos(l,it);occ.add(ck(Math.round(p[0]),Math.round(p[2])))}
+ if(des.scenery&&S){const [a,b]=applyScenery(l,occ,des.scenery=='shuffle',rnd);if(a||b)out.push(a+' scenery objects moved'+(b?' and '+b+' removed (no room)':''))}
+ if(S&&(des.roads||des.zones||des.scenery)){const rc=new Set();[...(des.roads||[]),...((des.roads||[]).loops||[])].forEach(p=>p.forEach(c=>rc.add(ck(...c))));const zc=new Set();if(des.zones)for(const z of G.zones){const p=pos(l,z);zc.add(ck(Math.round(p[0]),Math.round(p[2])))}
+  let bad=roadCheck(l,rc),off=0;if(bad.length){const F=S.F,sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{},B=new Set(bad.map(c=>ck(...c)));for(const o of S.mov){if(sd[o.u[0]]||!o.fp.length)continue;const c=sm[o.u[0]],dx=c?Math.round(c.d[0]*10)/10:0,dz=c?Math.round(c.d[2]*10)/10:0;
+    if(Array.prototype.some.call(o.fp,k=>B.has(ck(Math.round(F.X+(k%F.W+.5)*.1+dx),Math.round(F.Z+(Math.floor(k/F.W)+.5)*.1+dz))))){delete sm[o.u[0]];sd[o.u[0]]={n:o.u[1],f:[o.u[2],o.u[3],o.u[4]]};off++}}bad=roadCheck(l,rc)}
+  if(off)out.push(off+' more removed from the road');
+  // a small low stone that still sticks out in a new road cell (it lay across the edge of the cell, or it is one that never moves) is taken away
+  if(des.roads){const sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{};let n=0;for(const p of S.peb){if(sm[p.u[0]]||sd[p.u[0]])continue;if([...p.cells].some(k=>rc.has(k)&&!G.tiles.has(k))){sd[p.u[0]]={n:p.u[1],f:[p.u[2],p.u[3],p.u[4]]};n++}}if(n)out.push(n+' small stone'+(n>1?'s':'')+' taken away from under the road')}
+  {const sm=smods[l]=smods[l]||{},sd=sdel[l]=sdel[l]||{};for(const o of S.mov)for(const u of o.riders){const r={n:u[1],f:[u[2],u[3],u[4]]};delete sm[u[0]];delete sd[u[0]];if(sd[o.u[0]])sd[u[0]]=r;else if(sm[o.u[0]])sm[u[0]]=Object.assign({d:sm[o.u[0]].d.slice()},r)}
+   for(const o of S.mov)for(const it of o.decor){const c=sm[o.u[0]];put(l,it.id,sd[o.u[0]]?[it.x,it.y-50,it.z]:c?[it.x+c.d[0],it.y+c.d[1],it.z+c.d[2]]:[it.x,it.y,it.z])}}
+  const n=applyAreas(l,rc,zc);if(n)out.push('hero and air areas updated');makeLevel.bad=bad;if(bad.length)out.push('NOTE: something still stands on the road at '+bad.slice(0,6).map(c=>'['+c+']').join(' '))}
+ if(des.floor){const n=applyFloor(l,rnd);out.push(n?n+' floor patches':'no floor change (the floor picture is not loaded)')}
+ if(des.waves){const st=des.waves.slice().sort((a,b)=>a[1]-b[1]);if(JSON.stringify(st)==JSON.stringify(LEVELS[l].waves.streams))delete wmods[l];else wmods[l]=st;out.push(`${new Set(st.map(s=>s[1])).size} waves with ${st.reduce((a,s)=>a+s[7],0)} enemies`)}
+ if(des.money!==undefined){if(des.money==LEVELS[l].waves.money)delete mmods[l];else mmods[l]=des.money;out.push('starting money '+des.money)}
+ for(const o of [mods,smods,sdel])if(o[l]&&!Object.keys(o[l]).length)delete o[l];for(const k in AREA)delete aimg[l+k];$('wlist').dataset.k='';scen=null;sel=null;group.clear();persist();render();return out}
+const gsay=(t,bad)=>{const e=$('gmsg');e.textContent=t;e.style.color=bad?'#ff8a80':''};
+function gready(l){const G=ginfo(l);if(G.err.length){gsay('This level cannot be made anew: '+G.err.join('; ')+'.',1);return false}if(!gscen(l)){loadModel(l);gsay('The 3D model of this level is still loading. Try again in a moment.',1);return false}return true}
+function doRandom(seed){const l=lv,on=k=>$(k).checked;if(!gready(l))return;const rnd=mrand(seed),des={},G=ginfo(l);$('gseed').value=seed;
+ if(on('groad')){des.roads=genRoad(l,rnd,+$('glen').value);if(!des.roads){gsay(genRoad.why=='room'?'No road was found that fits: the file of this level has room for only a few extra road tiles. Try again, or pick a shorter road.':'No road could be made with this number. Try again, or pick a shorter road.',1);return}}
+ if(on('groad')||on('gzone'))des.zones='auto';
+ des.crates=on('gcrate');des.scenery=on('gscen')?'shuffle':des.zones?'fix':null;des.floor=on('gfloor');if(on('gwave'))des.waves=genWaves(l,rnd,+$('gdiff').value);
+ if(!des.roads&&!des.zones&&!des.crates&&!des.scenery&&!des.floor&&!des.waves){gsay('Tick at least one part.',1);return}
+ gsay('Made with number '+seed+': '+makeLevel(l,des,rnd).join(', ')+'. Undo takes it all back in one step.'+(des.roads&&genRoad.short?' The road is shorter than asked: this level has no room for a longer one.':''))}
+// asking an AI by copy and paste: the question describes the level and the answer format; the answer is checked and used as a design
+function aiPrompt(l,wish){const G=ginfo(l),S=gscen(l),L=LEVELS[l],[x0,x1,z0,z1]=G.b,O=L.waves.streams,nW=Math.max(...O.map(s=>s[1])),keep=wkeep(l),sp=[...new Set(O.filter(s=>!s[4]).map(s=>s[3]))].sort(),zk=new Set(G.zones.map(z=>ck(Math.round(z.x),Math.round(z.z))));
+ const ch=(x,z)=>{const k=ck(x,z);return G.pcells.has(k)?'B':G.fixed.has(k)?'S':G.tiles.has(k)?'R':S.block.has(k)?'#':zk.has(k)?'z':'.'},rows=[];for(let z=z1;z>=z0;z--){let r=String(z).padStart(3)+' ';for(let x=x0;x<=x1;x++)r+=ch(x,z);rows.push(r)}
+ const blocked=[];for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)if(S.block.has(ck(x,z))&&!G.pcells.has(ck(x,z))&&!G.fixed.has(ck(x,z)))blocked.push('['+x+','+z+']');
+ const ok=ENEMIES.list.filter(e=>!CARRY.test(e[0])&&!/^Boss/.test(e[0])),usedE=new Set(O.map(s=>s[2]));
+ const ow=[];for(let w=1;w<=nW;w++)ow.push('wave '+w+': '+O.filter(s=>s[1]==w&&!s[4]).map(s=>`${s[7]}x ${s[2]} from spawn ${s[3]} (start ${s[5]/1000}, every ${s[6]/1000})`).join('; '));
+ return `You design a level for a tower-defence game. Answer with ONE JSON object and nothing else.
+
+THE MAP is a grid of 1 m cells [x,z]; x grows to the east (right), z to the north (up). Cells run from x ${x0} to ${x1} and z ${z0} to ${z1}.
+The map as it is now, north on top, the first column is x = ${x0} (R road, S fixed piece at a spawn point, B base platform, # large object, z build zone, . free):
+${rows.join('\n')}
+
+ROADS. Enemies walk over the road from a spawn point to the base. Give ${G.stubs.length} road(s), one for every spawn point, each as a list of cells in walking order.
+${G.stubs.map((s,i)=>`- Road ${i+1} (spawn point ${s.n}) must start with cell [${s.c}].`).join('\n')}
+- Every cell lies next to the one before it (east, west, north or south; never diagonal).
+- A road ends on a base entrance: ${G.entries.map(e=>`[${e.c}]`).join(' or ')}.${G.hasT?'\n- Or a later road ends ON a cell of an earlier road, meeting it at a right angle in the middle of a straight stretch of that road.':''}
+- Roads look best with a free cell between parallel stretches, so there is room for build zones.
+- No road cell may be used twice, and roads may not cross.
+- All roads together have ${roadPlan(l,new Map()).max} cells now and may have at most ${roadPlan(l,new Map()).lim}.
+- Tiles: the level has ${[...G.tiles.values()].filter(t=>!G.fixed.has(t.k)&&[5,10].includes(t.mask)).length} straight pieces and ${[...G.tiles.values()].filter(t=>!G.fixed.has(t.k)&&[3,6,9,12].includes(t.mask)).length} corner pieces, with room for about ${Math.floor(((LEVELS[l].cap||{}).room||0)*.95/12000)} extra corner pieces (or four times as many straight ones). A road that needs more does not fit.
+- Not allowed for roads: B, S and # cells${blocked.length?' (# cells: '+blocked.join(' ')+')':''}.
+
+BUILD ZONES. Give exactly ${G.zones.length} cells where the player can build turrets: not on a road, B or S cell, and best right next to the road.
+
+WAVES. Give exactly ${nW} wave(s), numbered 1 to ${nW}. A wave is made of groups: {"wave":1,"enemy":"Worker","spawn":1,"start":0,"every":3,"count":4}
+- start = seconds after the wave begins; every = seconds between two enemies of the group; count = how many (1 to 60).
+- spawn is one of: ${sp.join(', ')}.
+- Enemies you may use (name: health, shield, speed, money for a kill):
+${ok.map(e=>`  ${e[0]}: ${e[1]}, ${e[2]}, ${Math.round(e[3]*100)/100}, ${EDEF[e[0]].rw}${usedE.has(e[0])?'':'   (not in this level now)'}`).join('\n')}
+${keep.size?'- The boss groups of this level are kept automatically; do not add bosses.\n':''}- The level as it is now, to judge the difficulty:
+${ow.map(t=>'  '+t).join('\n')}
+
+STARTING MONEY is now ${L.waves.money}.
+
+WHAT I WANT: ${wish.trim()||'a surprising but fair level'}
+
+ANSWER FORMAT (leave a part out to keep it as it is):
+{"roads":[[[x,z],[x,z]],[[x,z]]],"zones":[[x,z]],"waves":[{"wave":1,"enemy":"Worker","spawn":1,"start":0,"every":3,"count":4}],"money":${L.waves.money}}`}
+function aiApply(l,text){const a=text.indexOf('{'),b=text.lastIndexOf('}');if(a<0||b<a)return ['no JSON object found in the answer'];let d;try{d=JSON.parse(text.slice(a,b+1))}catch(e){return ['the answer is not valid JSON ('+e.message+')']}
+ const G=ginfo(l),O=LEVELS[l].waves.streams,nW=Math.max(...O.map(s=>s[1])),des={},errs=[],cells=v=>Array.isArray(v)&&v.every(c=>Array.isArray(c)&&c.length==2&&c.every(Number.isInteger));
+ if(d.roads!==undefined){const R=roadMasks(l,d.roads);errs.push(...R.errs);if(!R.errs.length){const P=roadPlan(l,R.M);if(P.n>P.lim)errs.push('the roads have '+P.n+' cells together; this level has room for at most '+P.lim);else if(!P.fits){const n={};for(const [k,m] of P.add){const t=[5,10].includes(m)?'straight':[3,6,9,12].includes(m)?'corner':'junction';n[t]=(n[t]||0)+1}errs.push('the road needs more tiles than the level file has room for ('+Object.entries(n).map(e=>e[1]+' extra '+e[0]+' piece(s)').join(', ')+'); make it shorter or with fewer corners')}else des.roads=d.roads}}
+ if(d.zones!==undefined){if(!cells(d.zones))errs.push('zones is not a list of [x,z] cells');else des.zones=d.zones}
+ if(des.roads&&!des.zones)des.zones=[];if(des.zones)des.scenery='fix';
+ if(d.waves!==undefined){const keep=wkeep(l),sp=new Set(O.filter(s=>!s[4]).map(s=>s[3])),out=O.filter(s=>keep.has(s[0])).map(s=>s.slice());let id=Math.max(9000,...O.map(s=>s[0]));
+  if(!Array.isArray(d.waves))errs.push('waves is not a list');else{for(const g of d.waves){const e=EDEF[g&&g.enemy],at='a group of wave '+(g&&g.wave);
+    if(!g||!Number.isInteger(g.wave)||g.wave<1||g.wave>nW)errs.push('a group has a wave number outside 1 to '+nW);else if(!e||CARRY.test(g.enemy)||/^Boss/.test(g.enemy))errs.push(at+' uses an enemy that is not on the list: '+g.enemy);
+    else if(!sp.has(g.spawn))errs.push(at+' uses spawn '+g.spawn+', which this level does not have');else if(!(g.start>=0&&g.start<=3600&&g.every>=0&&g.every<=600&&Number.isInteger(g.count)&&g.count>=1&&g.count<=60))errs.push(at+' has a start, every or count that is out of range');
+    else out.push([++id,g.wave,g.enemy,g.spawn,0,Math.round(g.start*1000),Math.round(g.every*1000),g.count,e.hp,e.sh,e.rw])}
+   for(let w=1;w<=nW;w++)if(!out.some(s=>s[1]==w&&!s[4]))errs.push('wave '+w+' has no group');des.waves=out}}
+ if(d.money!==undefined){if(!Number.isInteger(d.money)||d.money<0||d.money>9999999)errs.push('money is not a whole number from 0 to 9999999');else des.money=d.money}
+ if(!errs.length&&!des.roads&&!des.zones&&!des.waves&&des.money===undefined)errs.push('the answer holds no roads, zones, waves or money');
+ if(errs.length)return errs.slice(0,8);return {done:makeLevel(l,des,mrand(1))}}
+$('grand').onclick=()=>doRandom(Math.floor(Math.random()*900000)+100000);$('gagain').onclick=()=>{const s=parseInt($('gseed').value);if(Number.isInteger(s))doRandom(s);else gsay('Type a number first, or use Randomize.',1)};
+$('gask').onclick=()=>{if(!gready(lv))return;const t=$('gq');t.value=aiPrompt(lv,$('gwish').value);t.style.display='';t.select();const ok=()=>gsay('The question is copied. Paste it into an AI chat, then paste its answer below.');
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(ok,()=>gsay('Copy the selected text below (Ctrl+C), paste it into an AI chat, then paste its answer below.'));else{try{document.execCommand('copy');ok()}catch(e){gsay('Copy the selected text below (Ctrl+C).')}}};
+$('guse').onclick=()=>{if(!gready(lv))return;const r=aiApply(lv,$('gans').value);if(Array.isArray(r))gsay('The answer cannot be used: '+r.join('; ')+'. Tell the AI this and ask it to correct its answer.',1);else gsay('Used the answer: '+r.done.join(', ')+'. Undo takes it all back in one step.')};
+// MAKE-END
+$('save').onclick=async()=>{const need=lneed();if(need.length){const b=$('save'),t=b.textContent;b.textContent='Working out shadows…';b.disabled=true;for(const l of need)loadModel(l);for(let i=0;i<150&&lneed().length;i++)await new Promise(r=>setTimeout(r,200));b.textContent=t;b.disabled=false;if(lneed().length&&!confirm('The shadows of level '+lneed().join(', ')+' could not be worked out (its model or light file is missing). Save without them?'))return}const c=changes(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(c,null,1)],{type:'application/json'}));a.download=c.name.replace(/[^A-Za-z0-9_-]+/g,'_')+'.json';document.body.appendChild(a);a.click();a.remove()};
+$('load').onclick=()=>$('file').click();
+function applyChanges(c){let ok=0,bad=0;for(const x of c.changes||[]){if(x.kind=='gate'){if(LEVELS[x.level]&&x.to&&x.to.length==3&&x.to.every(isFinite)){(gmods[x.level]=gmods[x.level]||[]).push(Object.assign({x:r3(x.to[0]),z:r3(x.to[2]),a:isFinite(+x.turn)?((Math.round(+x.turn/90)*90%360)+360)%360:90*((x.rot||0)&3)},x.to[1]?{y:r3(x.to[1])}:{}));ok++}else bad++;continue}if(x.kind=='tile'||x.kind=='remove'){if(!LEVELS[x.level]||!x.from){bad++;continue}if(x.kind=='remove')(sdel[x.level]=sdel[x.level]||{})[x.id]={n:x.name||'Object',f:x.from};else{const sm=smods[x.level]=smods[x.level]||{},k=Math.min(0,...Object.keys(sm).map(Number))-1;sm[k]={d:x.to.map((v,i)=>r3(v-x.from[i])),n:x.name||'Road (added)',f:x.from,src:x.src,rot:x.rot||0}}ok++;continue}if(x.kind=='node'&&/follows its tile/.test(x.name||'')){ok++;continue}if(x.kind=='scenery'){if(LEVELS[x.level]&&x.from&&x.to&&x.to.length==3&&x.to.every(isFinite)){(smods[x.level]=smods[x.level]||{})[x.id]=Object.assign({d:x.to.map((v,i)=>r3(v-x.from[i])),n:x.name||'Scenery',f:x.from},isFinite(+x.turn)&&+x.turn?{a:((Math.round(+x.turn)%360)+360)%360}:{});ok++}else bad++;continue}const i=LEVELS[x.level]&&item(x.level,x.id);if(i&&KIND[i.kind][1]&&same(x.from,orig(i))&&x.to.length==3&&x.to.every(isFinite)){(mods[x.level]=mods[x.level]||{})[i.id]=x.to.map(r3);if(same(x.to,orig(i)))delete mods[x.level][i.id];ok++}else bad++}
+ for(const l in c.levels||{})if(LEVELS[l]&&c.levels[l].randomPlatforms===false){opts[l]=true;ok++}
+ for(const l in c.levels||{})if(LEVELS[l])for(const nm in c.levels[l].areas||{}){const sp=c.levels[l].areas[nm],a=LEVELS[l].areas[nm];if(!a||a.w!=sp.w||a.d!=sp.d){bad++;continue}const u=areaBits(l,nm),ov=(amods[l]=amods[l]||{})[nm]={};for(const [key,v] of [['open',1],['close',0]])for(const i of sp[key]||[])if(Number.isInteger(i)&&i>=0&&i<u.length&&u[i]!=v)ov[i]=v;areaTidy(l);ok++}
+ for(const l in c.levels||{}){const f=c.levels[l].light;if(!f||!LEVELS[l])continue;if(f.res!=FRES||!Array.isArray(f.runs)||!f.runs.every(r=>r.length==3&&Number.isInteger(r[0])&&Number.isInteger(r[1])&&r[0]>=0&&r[1]>0&&r[0]+r[1]<=FRES*FRES&&typeof r[2]=='string'&&r[2].length==6*r[1]&&/^[0-9a-f]*$/.test(r[2]))){bad++;continue}lmods[l]=f.runs;lightSync(l);ok++}
+ for(const l in lmods){const L=lights[l];if(L&&L.ready){lightAuto(l);if(L.an){for(let i=0;i<FRES*FRES;i++)if(L.P[i]>=0&&L.P[i]==L.A[i]){L.P[i]=-1}lightRuns(l)}}}
+ for(const l in c.levels||{}){const f=c.levels[l].floor;if(!f||!LEVELS[l])continue;if(f.res!=FRES||!Array.isArray(f.runs)||!f.runs.every(r=>r.length==3&&Number.isInteger(r[0])&&Number.isInteger(r[1])&&r[0]>=0&&r[1]>0&&r[0]+r[1]<=FRES*FRES&&(typeof r[2]=='string'?r[2].length==8*r[1]&&/^[0-9a-f]*$/.test(r[2]):Number.isInteger(r[2])&&r[2]>=0&&r[2]<4))){bad++;continue}fmods[l]=f.runs;floorSync(l);ok++}
+ for(const l in c.levels||{}){if(!LEVELS[l])continue;const w=c.levels[l].waves,m=c.levels[l].money;if(w){if(Array.isArray(w.streams)&&w.streams.length&&w.streams.every(s=>s&&WK.every((k,i)=>i==2?typeof s[k]=='string':i==4?typeof s[k]=='boolean':Number.isInteger(s[k])&&s[k]>=0))){wmods[l]=w.streams.map(s=>WK.map((k,i)=>i==4?+s[k]:s[k]));ok++}else bad++}if(m){if(Number.isInteger(m.to)&&m.to>=0&&m.to<=9999999){mmods[l]=m.to;ok++}else bad++}}
+ RV++;for(const l in amods)if(amods[l].road){const au=autoArea(l);for(const i in amods[l].road)if(au[i]===amods[l].road[i])delete amods[l].road[i];areaTidy(l)}
+ if(c.name)$('name').value=c.name;undo=[];persist();render();return [ok,bad]}
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const [ok,bad]=applyChanges(JSON.parse(r.result));alert(ok+' change(s) loaded'+(bad?', '+bad+' skipped because they do not match the game data':'')+'.')}catch(x){alert('This is not a changes file.')}};r.readAsText(f);e.target.value=''};
+const ls=$('level');for(const l in LEVELS){const o=document.createElement('option');o.value=l;o.textContent=l+(LEVELS[l].type?' · '+LEVELS[l].type:'');ls.appendChild(o)}
+if(!LEVELS[lv])lv=1;ls.value=lv;ls.onchange=()=>{lv=+ls.value;sel=null;group.clear();persist();fit();render()};
+$('layers').innerHTML=LAYERS.map(([k,n])=>`<label style="display:inline-block;margin:0 10px 4px 0;color:inherit"><input type="checkbox" data-k="${k}" ${OFF.has(k)?'':'checked'}> ${n}</label>`).join('');
+$('layers').querySelectorAll('input').forEach(c=>c.onchange=()=>{hide[c.dataset.k]=!c.checked;show[c.dataset.k]=c.checked;render()});
+initGL();fit();setTab('move');
+</script></body></html>
