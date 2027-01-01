@@ -814,3 +814,17 @@ Now (`isSky` in `editor.html`): an object that belongs to no unit, is not terrai
 15 m counts as far backdrop: drawn and clickable only when "Far backdrop" is ticked. Only the editor's view
 changes; nothing in the game or in a build. In the levels loaded during the test only level 16 has such an object.
 Tested in the browser on level 16: at 8 view angles the ship is gone with the box off and back with it on.
+
+## Levels with more than one base (2027-01-01)
+
+Asked by the user: "When there are two bases make sure they are both connected to roads". Before, `ginfo` knew
+one base only (the first), so in a random level the second base got no road. Levels with more bases: 16 (2 bases,
+2 spawn points), 28 (2 and 2), 23 (3 bases, 1 spawn point).
+- `ginfo`: every base has its own platform and entrances; an entrance has `b` = which base; `nbase`.
+- `genRoad`: when as many bases are still without a road as there are roads left to lay, the road must end at one
+  of those bases (not join another road); a layout that leaves a base without a road is thrown away.
+- More bases than spawn points (level 23): not possible with one road, so only the entrances of the first base
+  count, as before. Open: side roads to the other bases of level 23.
+- Tested in the browser: level 16 and 28, 6 numbers each over all road lengths: every layout ends at both bases;
+  level 16 made in full 4 times, both entrance cells carry road; levels 1 and 23 behave as before.
+  Not tested: a build of such a level, and where the enemies walk in the game (the headset).

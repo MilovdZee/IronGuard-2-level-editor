@@ -607,8 +607,10 @@ function ginfo(l){const L=LEVELS[l];if(L._gi)return L._gi;const nb=nodes(l),T=L.
   for(const i of T[it.id]||[]){const dx=nb[i].x-it.x,dz=nb[i].z-it.z;for(let j=0;j<4;j++)if(dx*GD[j][0]+dz*GD[j][1]>h)mask|=1<<j}
   const c=[Math.round(it.x),Math.round(it.z)],t={it,ty,mask,c,k:ck(c[0],c[1])};
   if(big){plats.push(t);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)pcells.add(ck(c[0]+a,c[1]+b))}else{tiles.set(t.k,t);if(!mask||Math.abs(it.x-c[0])>.02||Math.abs(it.z-c[1])>.02)fixed.add(t.k)}}
- const base=L.items.find(i=>i.kind=='base'),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),main=base&&plats.slice().sort((a,b)=>dist(a.it,base)-dist(b.it,base))[0],entries=[];
- if(!main)err.push('this level has no base platform');else for(let j=0;j<4;j++){const c=[main.c[0]+2*GD[j][0],main.c[1]+2*GD[j][1]],t=tiles.get(ck(...c));if(main.mask?main.mask>>j&1:t&&t.mask>>((j+2)&3)&1)entries.push({c,dir:(j+2)&3})}
+ const bases=L.items.filter(i=>i.kind=='base'),base=bases[0],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),bplats=[],entries=[];
+ // every base has its own platform and its own entrances (levels 16, 23 and 28 have more than one base); b = which base
+ for(const bs of bases){const p=plats.filter(p=>!bplats.includes(p)).sort((a,b)=>dist(a.it,bs)-dist(b.it,bs))[0];if(p)bplats.push(p)}const main=bplats[0];
+ if(!main)err.push('this level has no base platform');else bplats.forEach((bp,bi)=>{for(let j=0;j<4;j++){const c=[bp.c[0]+2*GD[j][0],bp.c[1]+2*GD[j][1]],t=tiles.get(ck(...c));if(pcells.has(ck(...c)))continue;if(bp.mask?bp.mask>>j&1:t&&t.mask>>((j+2)&3)&1)entries.push({c,dir:(j+2)&3,b:bi})}})
  const spawns=L.items.filter(i=>i.kind=='spawn').sort((a,b)=>a.n-b.n),stubs=[],at=(t,s)=>Math.hypot(t.c[0]-s.x,t.c[1]-s.z)<.6;
  for(const s of spawns)for(const t of tiles.values())if(at(t,s))fixed.add(t.k);
  for(const s of spawns){let st=null;for(const t of tiles.values()){if(!at(t,s))continue;for(let j=0;j<4;j++)if(t.mask>>j&1){const q=[t.c[0]+GD[j][0],t.c[1]+GD[j][1]],k=ck(q[0],q[1]);if(!fixed.has(k)&&!pcells.has(k)&&tiles.has(k)){const d=main?Math.hypot(q[0]-main.c[0],q[1]-main.c[1]):0;if(!st||d<st.d){if(st)fixed.add(ck(...st.c));st={c:q,from:(j+2)&3,n:s.n,d}}else fixed.add(k)}}}
@@ -617,8 +619,10 @@ function ginfo(l){const L=LEVELS[l];if(L._gi)return L._gi;const nb=nodes(l),T=L.
  for(const m of [7,11,13,14])if(!need[m]&&need[15])need[m]=Object.assign({alt:15},need[15]);
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const it of L.items)if((it.kind=='road'&&!/platform/i.test(it.name))||it.kind=='zone'){x0=Math.min(x0,Math.round(it.x));x1=Math.max(x1,Math.round(it.x));z0=Math.min(z0,Math.round(it.z));z1=Math.max(z1,Math.round(it.z))}
  const zones=L.items.filter(i=>i.kind=='zone'),tps=L.items.filter(i=>i.kind=='platform').map(p=>({p,z:zones.find(q=>Math.abs(q.x-p.x)<.06&&Math.abs(q.z-p.z)<.06)}));
- for(let i=entries.length-1;i>=0;i--){const c=entries[i].c;if(c[0]<x0||c[0]>x1||c[1]<z0||c[1]>z1)entries.splice(i,1)}if(main&&!entries.length)err.push('the base platform has no free entrance');
- return L._gi={tiles,plats,main,fixed,pcells,need,entries,spawns,stubs,err,b:[x0,x1,z0,z1],zones,tps,hasT:Object.keys(need).some(m=>[7,11,13,14].includes(+m))}}
+ for(let i=entries.length-1;i>=0;i--){const c=entries[i].c;if(c[0]<x0||c[0]>x1||c[1]<z0||c[1]>z1)entries.splice(i,1)}// more bases than spawn points (level 23: three bases, one spawn point): a random road cannot reach them all, it goes to the first base as before
+ if(stubs.length<bplats.length)for(let i=entries.length-1;i>=0;i--)if(entries[i].b)entries.splice(i,1);
+ if(main&&!entries.length)err.push('the base platform has no free entrance');
+ return L._gi={tiles,plats,main,nbase:bplats.length,fixed,pcells,need,entries,spawns,stubs,err,b:[x0,x1,z0,z1],zones,tps,hasT:Object.keys(need).some(m=>[7,11,13,14].includes(+m))}}
 // scenery: which objects are small enough to be moved about, and which cells the big ones stand on
 const cellsOf=(b,dx,dz)=>{const r=[];for(let x=Math.round(b[0]+dx+.2);x<=Math.round(b[1]+dx-.2);x++)for(let z=Math.round(b[2]+dz+.2);z<=Math.round(b[3]+dz-.2);z++)r.push(ck(x,z));if(!r.length)r.push(ck(Math.round((b[0]+b[1])/2+dx),Math.round((b[2]+b[3])/2+dz)));return r};
 function gscen(l){const m=models[l];if(!m||!m.ready||m.nu===undefined||!m.pos)return null;if(m._gs)return m._gs;const G=ginfo(l),L=LEVELS[l],T=L.tiles||{},sc=m.sc,pos=m.pos,idx=m.idx,bb=[],grp=[];
@@ -702,9 +706,9 @@ function gatePlan(l,M,n,rnd){const G=ginfo(l),starts=G.stubs.map(s=>ck(...s.c)),
   if(!best)break;out.push({k:best.k,mask:M.get(best.k),useful})}
  return out}
 // a random road: from the first free cell at every spawn point to an entrance of the base platform, or onto an earlier road
-function genRoad(l,rnd,len){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,entK=new Map(G.entries.map(e=>[ck(...e.c),e])),stubK=new Set(G.stubs.map(s=>ck(...s.c))),hard=new Set([...G.pcells,...G.fixed]);
+function genRoad(l,rnd,len){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,entK=new Map(G.entries.map(e=>[ck(...e.c),e])),stubK=new Set(G.stubs.map(s=>ck(...s.c))),hard=new Set([...G.pcells,...G.fixed]),NB=new Set(G.entries.map(e=>e.b));
  const okCell=(c,k)=>c[0]>=x0&&c[0]<=x1&&c[1]>=z0&&c[1]<=z1&&!hard.has(k)&&(stubK.has(k)||entK.has(k)||!(S&&S.block.has(k)));
- genRoad.why='';genRoad.short=false;let best=null,bestF=0,bestOk=false,tries=0;const nG=G.hasT?gateUnits(l).length:0,T0=Date.now();for(let att=0;att<(nG?1500:300);att++){if(best&&att>300&&Date.now()-T0>4000)break;const used=new Map(),paths=[],K=att<200||len>2?[.6,2.5,5,5,6][len]||2.5:.3,W=new Map();let fail=false;
+ genRoad.why='';genRoad.short=false;let best=null,bestF=0,bestOk=false,tries=0;const nG=G.hasT?gateUnits(l).length:0,T0=Date.now();for(let att=0;att<(nG?1500:300);att++){if(best&&att>300&&Date.now()-T0>4000)break;const used=new Map(),paths=[],reached=new Set(),K=att<200||len>2?[.6,2.5,5,5,6][len]||2.5:.3,W=new Map();let fail=false;
   const joinable=(k,j)=>{const u=used.get(k);return G.hasT&&u.axis>=0&&(j&1)!=u.axis};
   for(let si=0;si<G.stubs.length&&!fail;si++){const st=G.stubs[si],own=new Set(),resv=new Set(),path=[st.c];G.stubs.forEach((o,j)=>{if(j>si)resv.add(ck(...o.c))});
    // a cell costs more when it lies against another road, the base platform or a spawn piece
@@ -713,15 +717,19 @@ function genRoad(l,rnd,len){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,entK=n
    const route=(from,goal,fin)=>{const fk=ck(...from),D=new Map([[fk,{c:from,k:fk,d:0,p:null}]]),done=new Set();
     for(;;){let b=null;for(const v of D.values())if(!done.has(v.k)&&(!b||v.d<b.d))b=v;if(!b)return null;done.add(b.k);if(b.goal){const r=[];for(let v=b;v;v=v.p)r.push(v.c);return r.reverse()}
      for(let j=0;j<4;j++){const c=[b.c[0]+GD[j][0],b.c[1]+GD[j][1]],k=ck(...c);if(done.has(k))continue;let g=false;
-      if(used.has(k)){if(!(fin&&fin.join&&joinable(k,j)))continue;g=true}else{if(!can(c,k))continue;if(entK.has(k)){if(!(fin&&fin.entry))continue;g=true}else if(goal&&k==goal)g=true}
+      if(used.has(k)){if(!(fin&&fin.join&&joinable(k,j)))continue;g=true}else{if(!can(c,k))continue;if(entK.has(k)){if(!(fin&&fin.entry)||(fin.only&&!fin.only.has(entK.get(k).b)))continue;g=true}else if(goal&&k==goal)g=true}
       const d=b.d+w(c,k),o=D.get(k);if(!o||d<o.d)D.set(k,{c,k,d,p:b,goal:g})}}};
    const sk=ck(...st.c);if(used.has(sk)){fail=true;break}own.add(sk);
    if(!entK.has(sk)){const nw=len>2?Math.max(0,[6,9][len-3]-Math.floor(att/30)-(si?1:0)):Math.max(0,(att<200?[0,2,4][len]:0)-(att<100?0:1)-(si?1:0));
     for(let q=0;q<nw;q++)for(let t=0;t<12;t++){const c=[x0+Math.floor(rnd()*(x1-x0+1)),z0+Math.floor(rnd()*(z1-z0+1))],k=ck(...c),tl=path[path.length-1];if(entK.has(k)||Math.abs(c[0]-tl[0])+Math.abs(c[1]-tl[1])<3||!can(c,k))continue;
      const seg=route(tl,k,null);if(seg){for(const s of seg.slice(1)){path.push(s);own.add(ck(...s))}break}}
-    const tl=path[path.length-1],join=si>0&&G.hasT&&rnd()<.5,seg=route(tl,null,{join,entry:!join})||route(tl,null,{join:!join&&G.hasT&&si>0,entry:join});if(!seg){fail=true;break}for(const s of seg.slice(1))path.push(s)}
+    // every base must get a road (asked by the user): when as many bases are still without one as there are roads left to lay, this
+    // road has to end at one of those bases
+    const open=[...NB].filter(b=>!reached.has(b)),must=open.length>0&&G.stubs.length-si<=open.length,only=must?new Set(open):null;
+    const tl=path[path.length-1],join=si>0&&G.hasT&&rnd()<.5,seg=must?route(tl,null,{join:false,entry:true,only}):route(tl,null,{join,entry:!join})||route(tl,null,{join:!join&&G.hasT&&si>0,entry:join});if(!seg){fail=true;break}for(const s of seg.slice(1))path.push(s)}
    path.forEach((c,i)=>{const k=ck(...c);if(used.has(k)){used.get(k).axis=-1;return}const e=entK.get(k),a=i?path[i-1]:[c[0]+GD[st.from][0],c[1]+GD[st.from][1]],b=i<path.length-1?path[i+1]:e?[c[0]+GD[e.dir][0],c[1]+GD[e.dir][1]]:null;
-    used.set(k,{p:si,axis:!b?-1:a[1]==b[1]&&a[0]!=b[0]?0:a[0]==b[0]&&a[1]!=b[1]?1:-1})});paths.push(path)}
+    used.set(k,{p:si,axis:!b?-1:a[1]==b[1]&&a[0]!=b[0]?0:a[0]==b[0]&&a[1]!=b[1]?1:-1})});paths.push(path);{const e=entK.get(ck(...path[path.length-1]));if(e)reached.add(e.b)}}
+  if(!fail&&G.stubs.length>=NB.size&&reached.size<NB.size)fail=true;
   if(!fail){const R=roadMasks(l,paths);if(!R.errs.length){const P=roadPlan(l,R.M),f=P.n/P.max,long=len>2,lo=(long||att<150?[0,.55,.8,1.2,1.6][len]:0)*(nG?.7:1),hi=[.6,.85,1,1.6,2.2][len]*(nG?.85:1);if(!P.fits)genRoad.why='room';
    const ok=P.fits&&((f>=lo&&f<=hi)||(!long&&att>=250));if(ok||(P.fits&&long&&f<=hi)){
     if(nG){const loops=paths.loops=[];
