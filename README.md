@@ -78,6 +78,35 @@ python3 setup.py --obb /path/to/main.811.com.XlabDigital.IronGuard2.obb --apk /p
 
 Setup takes about 15 minutes. It only reads the game files. When it is ready, open `editor.html` in a browser.
 
+This is what a setup run looks like (here the two files were already downloaded; the first time it starts with
+the downloads):
+
+```text
+$ ./action.sh setup
+Game file: game/main.811.com.XlabDigital.IronGuard2.obb
+[1/17] Waves and balance: done in 1 s
+[2/17] Things in each level: done in 80 s
+[3/17] Outlines of the scenery: done in 49 s
+[4/17] Routes: done in 43 s
+[5/17] Areas: done in 43 s
+[6/17] Road tiles: done in 42 s
+[7/17] Waves for the editor: done in 0 s
+[8/17] Room for longer roads: done in 5 s
+[9/17] Signs, smoke and lights: done in 5 s
+[10/17] Gates: done in 4 s
+[11/17] 3D models: done in 349 s
+[12/17] Floors: done in 121 s
+[13/17] Light and shadow: done in 167 s
+[14/17] Sun and lamps: done in 74 s
+[15/17] Enemy pictures (slow): done in 23 s
+[16/17] Gate model: done in 0 s
+[17/17] Level data for the editor: done in 1 s
+
+Ready in 16.8 minutes. Open editor.html in your browser.
+```
+
+If a step fails, setup says which one and how to go on from there; the full output is in `work/setup.log`.
+
 Folders made by setup, all kept out of git:
 
 - `game/`: downloaded game files
