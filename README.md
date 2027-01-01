@@ -192,3 +192,14 @@ The original game file is never changed: a build is always a new file in `builds
 
 Keep a copy of your original game file. A changed game file can make the game fail to start; `action.sh restore`
 puts the original back.
+
+## Licence
+
+Copyright (C) 2026-2027 MilovdZee
+
+The code of this project is free software under the GNU General Public License, version 3: you may use, change
+and share it, and whoever shares a changed version has to share its source under the same licence. It comes
+without any warranty. The full text is in [LICENSE](LICENSE).
+
+The licence covers the code and texts of this project only. The game, and what the screenshots show of it,
+belong to Xlab Digital.

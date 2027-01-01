@@ -674,3 +674,11 @@ Two different things are called stones:
 - Checked in the browser at 1280 and 390 wide, light and dark. Not seen on GitHub Pages itself yet.
 - Pages was switched on by the user on 2027-01-01 (told by the user); the README links to the homepage.
   Claude has not opened the live page.
+
+## Licence (2027-01-01)
+
+- Chosen by the user: GPL version 3, copyright line "MilovdZee". `LICENSE` is the unchanged text from gnu.org
+  (35149 bytes). README and homepage say so.
+- "Version 3" without "or any later version", and the remark that the licence does not cover the game or what
+  the screenshots show of it, are Claude's wording; the user has not confirmed them. No licence headers were
+  added to the source files.
