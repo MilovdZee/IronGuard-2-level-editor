@@ -16,13 +16,36 @@ Do not share them: they belong to the makers of the game.
 ## What you need
 
 - A Meta Quest 3 with IronGuard 2 installed, version 811 (`main.811.com.XlabDigital.IronGuard2.obb`).
-- Developer mode on the headset and `adb` on your computer (in your PATH or in `~/bin`).
+- Developer mode on the headset (see below) and `adb` on your computer (in your PATH or in `~/bin`).
 - Linux with Python 3 (no extra packages) and a browser.
+
+## Switching on developer mode
+
+Developer mode is free. It is switched on from the Meta Horizon phone app, after your Meta account is registered
+as a developer. Meta renames its menus now and then, so the names below may differ slightly.
+
+1. **Register as a developer (once).** Log in at <https://developers.meta.com/horizon> with the same Meta account
+   as on the headset and create an "organization"; any name will do. Meta also asks you to verify the account,
+   with two-factor authentication or a payment card.
+2. **Switch it on in the phone app.** In the Meta Horizon app: Menu, Devices, pick your headset, Headset
+   settings, Developer mode. The headset must be on and near the phone.
+3. **Restart the headset.**
+4. **Connect by USB and allow debugging.** Plug the headset into the computer and put it on: a window asks
+   "Allow USB debugging?". Tick "Always allow from this computer" and confirm.
+5. **Check from the computer:**
+
+```bash
+adb devices
+```
+
+The headset should be listed with `device` behind its serial number. `unauthorized` means the window in step 4
+is not confirmed yet. An empty list usually means the cable, or that the headset is not in developer mode.
+If the Developer mode switch is missing in the app, step 1 is not complete yet.
 
 ## Setup (once)
 
-Switch on developer mode, connect the headset by USB and allow USB debugging inside the headset.
-The game file on the headset must be the original one, not a changed one. Then run:
+Switch on developer mode and connect the headset by USB (see above). The game file on the headset must be
+the original one, not a changed one. Then run:
 
 ```bash
 ./action.sh setup
