@@ -992,3 +992,19 @@ while others come in.
   to its new one and the dashed square at the old place are not drawn. Asked by the user right after: the orange border of a moved object goes with
   the same tick (first version kept it). Lines tested in the browser on level 1.
 
+## What the game file says about minerals (2027-01-01)
+
+- Asked by the user: why can some minerals be blasted and some not. Read from the scene files of all 30 levels
+  (read-only): there are 82 `Mineral_0x` objects (63 under `_Gameplay/LevelObjects`, 4 under
+  `_Gameplay/Minerals`, 15 under `_Geometry/Minerals`) and every one carries the same scripts
+  (`MineralObject`, `IG_BuildZoneBlocker`, `HittableActorComponent`, `DynamicObstacle`, `IG_PlayerDistanceControl`
+  ...). The file shows no mineral that cannot be blasted. They differ only by type:
+  Mineral_01 health 5000, money 200-300; Mineral_02 5500, 300-400; Mineral_03 6000, 400-500 (reading of the
+  numbers is Claude's: the float in `HittableActorComponent` and the two ints in `MineralObject`).
+- `IG_BuildZoneBlocker` points at the stone's own collider, not at a build zone. `IG_PlayerDistanceControl` has
+  the same values on all (5, 10, 0.25, 0.15); meaning unknown.
+- Things that only look like minerals and have no such scripts: `PileOfCrystals_*`, `Crystal Cylinder*`
+  (scenery with a lamp), and the loose `Crystal_blue` / `Crystal_yellow` of level 4.
+- Open: which stones the user could not blast (a game level or a changed one). A blast stone moved by the
+  editor has still not been tried on the headset.
+
