@@ -1086,3 +1086,20 @@ while others come in.
 - Open: with the long loops the random road is 2 to 2.5 times as long as the game's, so a random gate level gets
   about twice the enemies. Whether about 1000 enemies in a level runs well on the headset is not known.
 
+## Shorter main road in gate levels (2027-01-02)
+
+- Chosen by the user after seeing that random gate levels got about twice the game's enemies: "Shorter main
+  road: make the main road shorter in gate levels so loops do not double the way".
+- In `genRoad`, gate levels only: the tries take turns with five lengths of main road (`GMS`, 0.2 to 0.75 of the
+  chosen length, was a fixed 0.7 to 0.85) and three reaches for the side roads (`GRF`). Of the first fifteen good
+  roads, or what is found in two seconds (was six, 1.5 s), the one is used whose way with half the gates closed is
+  nearest to the game's own way times the chosen road length (free within 10%), and among those the one with the
+  longest ways round (`GPW`). This replaces "largest sum of gains" from the long-loops note above: the loops are
+  as long as that target allows, so shorter than in that first version (sum of gains on level 12: 37 -> 21).
+- Also: every other try gets at least one bend in the main road. Before, "Shortest" on level 12 gave a road of 3
+  cells straight into the base with no gate of use (was already so before this session's changes).
+- Checked in the browser, 8 numbers each: level 12 ("as long as now") way 22 m on average against 17 m in the game
+  (was 38); level 14 17 m against 16 m (was 32); all gates of use and no unused road in all of them; level 12 over
+  the five lengths: 21, 24, 22, 28, 38 m. Three full random levels 12: 426, 279 and 435 enemies against 332 in the
+  game (was 555-772). Making a road takes 0.3 to 0.6 s. NOT tried in the game.
+
