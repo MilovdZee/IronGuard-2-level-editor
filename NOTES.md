@@ -1205,3 +1205,17 @@ while others come in.
 - Levels without gates: the first road that fits is still taken, so nothing changes there (level 14 gave the same
   roads before and after). Browser only, not tried in the game.
 
+## A building with a sign stayed on the new road (2027-01-02)
+
+- Reported by the user with a picture of level 17: two buildings with a "CORP" sign lay across the random road.
+- Cause: level 17's field is 110 cells; a random road (about 60 tiles) and the build zones and crates (42) leave
+  about 12 free, so `scan()` found no place inside the field for an object of 1 x 1.5 m, the 160 chance tries
+  outside found none either, and an object with a sign that finds nothing stays where it is: on the road.
+  Reproduced: 4 of 6 numbers had one or two such buildings on the road.
+- Now `scan()` goes on outside the field for objects with a sign: ring by ring, the nearest first, up to 4 cells
+  out, each ring with the same three passes of rules. This also serves the later check that moves such an
+  object off the road. Fits the earlier rule: outside the field only when the field has no spot left.
+- Level 17, 6 numbers each for "As long as now" and "Very long": 36 of 36 placements of the three objects with a
+  sign off the road, none removed, all 1 cell outside the field (still on the island, 0 to 30 cm up).
+  Browser only. Not looked at: loose scenery without a sign, which is still removed when the field is full.
+
