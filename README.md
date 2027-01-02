@@ -80,9 +80,9 @@ A random level is meant to be about as hard as the level it replaces, whatever r
 The difficulty number is a calculation, not a promise, but levels made this way have been played on the headset.
 Boss groups are kept as the game has them.
 
-If you set the editor up before 2 January 2027: run the setup again once with `python3 setup.py --only items,data`
-(it uses the game file you already have). Without it the editor does not know the hero's start, and a random level
-leaves the hero and the player where the game has them.
+If you set the editor up before 3 January 2027: run the setup again once with `python3 setup.py --only items,data`
+(it uses the game file you already have). Without it the editor does not know the hero's start or the timer of
+a timer level, and a random level leaves the hero and the player where the game has them.
 
 What it cannot do: add a 31st level (the game's level list is fixed). Not built: making a level larger, and
 changing turrets, upgrades and the enemies themselves.

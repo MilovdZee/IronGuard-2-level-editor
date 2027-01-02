@@ -1284,4 +1284,14 @@ while others come in.
 - Level 8, 6 numbers: last enemy at 480 s in all, longest stretch without a new enemy 9 to 14 s (game: 24 s),
   194 to 282 enemies as before. Level 19 (3 numbers): 591 s; level 24 (3): 926 s. Level 7 (12 waves) unchanged
   path. Browser only, not tried in the game. Waves edited by hand are not checked against the timer.
+- Asked by the user the same day: find the timer values in the game data. Found in the balance file
+  (`GameBalance`, `Levels`): every level has a `type` (Classic, Timer, Harvesting, Evacuation) and
+  `timerEstimatedTime` in seconds: level 8: 490, level 19: 600, level 24: 900; 0 for every other level. (The
+  Harvesting levels 5, 16, 22 have `harvestingRequiredMoney` Easy/Medium/Hard instead.) No timer object or
+  script was found in the level files themselves. The game's own last enemy comes in at 480, 591 and 926 s, so
+  on level 24 after the timer value: "estimated" may mean the level does not simply end at that time (not known).
+- `tools/mkdata.py` now writes `timer` into `data/levels.js` (rerun `python3 setup.py --only data`; without it
+  the editor falls back to "one single wave"). `genWaves` takes a timer level from `type`, and the last enemy
+  comes in at the later of the game's own last enemy and 10 s before the timer: 480, 591, 926 s (checked in the
+  browser, two numbers each). The Waves tab shows the timer behind the level type.
 

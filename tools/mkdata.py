@@ -4,6 +4,7 @@ import os as _o,sys as _s; _s.path.insert(0,_o.path.dirname(_o.path.abspath(__fi
 S=W; B=X
 g=json.load(open(B+'balance/GameBalance.json'))['Levels']; g=g if isinstance(g,list) else list(g.values())
 types={int(x['id']):x.get('type') for x in g}
+timers={int(x['id']):x.get('timerEstimatedTime') or 0 for x in g}   # seconds; only the levels of type Timer have one (8: 490, 19: 600, 24: 900)
 L={}
 for n in range(1,31):
     d=json.load(open(S+f'/ed/l{n}.json')); its=[]
@@ -19,6 +20,7 @@ for n in range(1,31):
     its+=[{'id':t_,'kind':'node','name':'Spline Node','ni':i,'x':p[0],'y':p[1],'z':p[2]} for i,(t_,p) in enumerate(zip(r['nodes'],r['pos']))]
     L[n]={'type':types.get(n),'pm':json.load(open(S+f'/ed/f{n}.json'))['mb'],'items':its,'shapes':[[o['n'],o['g'],o['h']]+o['p'] for o in sorted(json.load(open(S+f'/ed/s{n}.json')),key=lambda o:o['h'])],'links':r['links'],'rf':{'file':r['file'],'pathId':r['pathId']},'areas':json.load(open(S+f'/ed/a{n}.json')),'tiles':json.load(open(S+f'/ed/t{n}.json')),'floor':json.load(open(S+f'/ed/g{n}.json')) if os.path.exists(S+f'/ed/g{n}.json') else None,'light':json.load(open(S+f'/ed/h{n}.json')) if os.path.exists(S+f'/ed/h{n}.json') else None}
     L[n]['waves']=json.load(open(S+f'/ed/w{n}.json'))
+    if timers.get(n): L[n]['timer']=timers[n]
     L[n]['cap']=json.load(open(S+'/ed/cap.json'))[str(n)]
     print(n,len(its),sum(1 for i in d['items'] if not i['on']),end=' | ')
 g=json.load(open(W+'/ed/gates.json')); gyaw={l:{str(x[0]):x[5] for x in v} for l,v in g.items() if v}
