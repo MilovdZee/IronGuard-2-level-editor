@@ -446,7 +446,7 @@ function enemyList(){const used=new Set(wv(lv).map(s=>s[2]));$('elist').innerHTM
 function wpush(l){undo.push([{l,w:JSON.stringify([wmods[l]||null,mmods[l]===undefined?null:mmods[l]])}])}
 function wset(l,st){st=st.slice().sort((a,b)=>a[1]-b[1]);if(JSON.stringify(st)==JSON.stringify(LEVELS[l].waves.streams))delete wmods[l];else wmods[l]=st;persist();render()}
 const wnew=l=>Math.max(9000,...wv(l).map(s=>s[0]))+1,mmss=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-function wavesUI(){const box=$('wlist');if(!box||tab!='wave')return;const st=wv(lv),way=ways(lv,roadNow(lv)),key=lv+'|'+wmoney(lv)+'|'+JSON.stringify(st)+JSON.stringify(way);if(box.dataset.k===key)return;box.dataset.k=key;$('wmoney').value=wmoney(lv);enemyList();
+function wavesUI(){const box=$('wlist');if(!box||tab!='wave')return;const st=wv(lv),way=ways(lv,roadNow(lv),gatesNow(lv)),key=lv+'|'+wmoney(lv)+'|'+JSON.stringify(st)+JSON.stringify(way);if(box.dataset.k===key)return;box.dataset.k=key;$('wmoney').value=wmoney(lv);enemyList();
  const ns=LEVELS[lv].items.filter(i=>i.kind=='spawn').length,maxsp=Math.max(1,ns,...st.filter(s=>!s[4]).map(s=>s[3])),waves=[...new Set(st.map(s=>s[1]))].sort((a,b)=>a-b),par=new Set(st.filter(s=>s[4]).map(s=>s[3])),carr=st.filter(s=>CARRY.test(s[2])||par.has(s[0]));
  $('wsum').textContent=`${LEVELS[lv].type||''} level · ${waves.length} wave${waves.length>1?'s':''} · ${st.length} groups · ${st.reduce((a,s)=>a+s[7],0)} enemies`+(wmods[lv]?' · changed':'')+` · heaviest wave needs ${Math.round(Math.max(0,...waves.map(w=>waveNeed(st.filter(s=>s[1]==w),way))))} damage a second (the game's own waves on the game's own road: ${Math.round(Math.max(0,...[...new Set(LEVELS[lv].waves.streams.map(s=>s[1]))].map(w=>waveNeed(LEVELS[lv].waves.streams.filter(s=>s[1]==w),waysOwn(lv)))))})`;$('wsum').title='Damage a second: what your towers together must at least do to let nobody of the wave reach the base. It goes up with more, stronger or faster enemies and with enemies closer together, and down with a longer road.';
  box.innerHTML=waves.map((w,wi)=>{const ss=st.filter(s=>s[1]==w).sort((a,b)=>a[5]-b[5]),dur=Math.max(0,...ss.filter(s=>!s[4]).map(s=>s[5]+s[6]*(s[7]-1)));
@@ -811,10 +811,13 @@ function genRoad(l,rnd,len,nent){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,e
       lp.forEach((c,i)=>{const k=ck(...c);if(!i||i==lp.length-1){used.get(k).axis=-1;return}const a=lp[i-1],b=lp[i+1];used.set(k,{p:-1,axis:a[1]==b[1]&&a[0]!=b[0]?0:a[0]==b[0]&&a[1]!=b[1]?1:-1})});loops.push(lp);break}
      // a side road that is never on the shortest way, whatever gates are closed, is of no use: it is taken out and the gates are planned again
      for(;;){const R=roadMasks(l,paths);if(!R.errs.length&&roadPlan(l,R.M).fits){paths.gates=gatePlan(l,R.M,nG,rnd);const use=roadUse(l,R.M,paths.gates),dead=loops.findIndex(lp=>!lp.slice(1,-1).some(c=>use.has(ck(...c))));
-       if(dead>=0){loops.splice(dead,1);continue}{const sk=new Set();(paths.spurs||[]).forEach(p=>p.forEach(c=>sk.add(ck(...c))));paths.dead=[...R.M.keys()].filter(k=>!use.has(k)&&!sk.has(k)).length}break}if(!loops.length){paths.gates=[];paths.dead=0;break}loops.pop()}}
+       if(dead>=0){loops.splice(dead,1);continue}{const sk=new Set();(paths.spurs||[]).forEach(p=>{if(entK.has(ck(...p[p.length-1])))p.forEach(c=>sk.add(ck(...c)))});paths.dead=[...R.M.keys()].filter(k=>!use.has(k)&&!sk.has(k)).length}break}if(!loops.length){paths.gates=[];paths.dead=0;break}loops.pop()}}
     // a level that has a crossing keeps one (asked by the user). With T pieces at hand: the free side of a junction gets a side
     // road that runs into the side of another straight piece of road, which turns the junction into a crossing. It is laid before the gates and their side roads are planned
-    const ng=nG?paths.gates.filter(g=>g.useful).length:0;const nd=nG?paths.dead||0:0;{const U=entUse(l,roadMasks(l,paths).M,paths.gates);paths.ne=U.used;paths.idle=U.idle}const eok=(!ET||paths.ne==ET)&&!paths.idle;if(ok&&ng==nG&&!nd&&(xok||att>=250)&&(eok||att>=280)){if(!nG)return paths;
+    const ng=nG?paths.gates.filter(g=>g.useful).length:0;// the side road that turns a junction into a crossing must be walked too (the user saw one that no enemy took): only a branch to a
+     // base entrance is left out of this count, entUse checks those. Also counted in a level without gates
+     if(!nG&&(paths.spurs||[]).some(p=>!entK.has(ck(...p[p.length-1])))){const RM=roadMasks(l,paths).M,use=roadUse(l,RM,[]),sk=new Set();paths.spurs.forEach(p=>{if(entK.has(ck(...p[p.length-1])))p.forEach(c=>sk.add(ck(...c)))});paths.dead=[...RM.keys()].filter(k=>!use.has(k)&&!sk.has(k)).length}
+     const nd=paths.dead||0;{const U=entUse(l,roadMasks(l,paths).M,paths.gates);paths.ne=U.used;paths.idle=U.idle}const eok=(!ET||paths.ne==ET)&&!paths.idle;if(ok&&ng==nG&&!nd&&(xok||att>=250)&&(eok||att>=280)){if(!nG)return paths;
       // long loops for the gates (asked by the user): of the first six good roads, or what is found in a second and a half, the one
       // where closing the gates makes the way longest is taken
       paths.gs=paths.gates.reduce((a,g)=>a+Math.min(g.gain||0,30),0);if(!pick||paths.gs>pick.gs)pick=paths;if(++npick>=6||Date.now()-T0>1500)return pick;continue}
@@ -992,11 +995,22 @@ function roadNow(l){const G=ginfo(l),sm=smods[l]||{},sd=sdel[l]||{},M=new Map(),
  for(const t of G.tiles.values()){byId.set(t.it.id,t);if(sd[t.it.id])continue;const c=sm[t.it.id];M.set(c?ck(Math.round(t.it.x+c.d[0]),Math.round(t.it.z+c.d[2])):t.k,t.mask)}
  for(const k in sm){const c=sm[k],t=c.src!==undefined&&byId.get(c.src);if(t)M.set(ck(Math.round(c.f[0]+c.d[0]),Math.round(c.f[2]+c.d[2])),rotMask(t.mask,c.rot||0))}return M}
 // metres an enemy walks from every spawn point to the nearest base, over a road given as cell -> open sides
-function ways(l,M){const G=ginfo(l),W={},strict=k=>{const m=M.get(k),[x,z]=un(k);for(let j=0;j<4;j++)if(m>>j&1&&G.pcells.has(ck(x+GD[j][0],z+GD[j][1])))return true;return false},loose=k=>{const [x,z]=un(k);return GD.some(d=>G.pcells.has(ck(x+d[0],z+d[1])))},goal=[...M.keys()].some(strict)?strict:loose;
- for(const s of G.stubs){if(!s)continue;const k0=ck(...s.c);if(!M.has(k0))continue;const D=new Map([[k0,0]]),q=[k0];
-  for(let i=0;i<q.length;i++){const k=q[i];if(goal(k)){W[s.n]=D.get(k)+3;break}const m=M.get(k),[x,z]=un(k);for(let j=0;j<4;j++)if(m>>j&1){const nk=ck(x+GD[j][0],z+GD[j][1]);if(M.has(nk)&&!D.has(nk)){D.set(nk,D.get(k)+1);q.push(nk)}}}}
+// In a level with gates (asked by the user): the way is measured with at least half of the gates closed. It is the average over every
+// choice of closed gates with at least half of them closed that leaves the base reachable; gates = the road cells that carry a gate
+function ways(l,M,gates){const gk=[...new Set(gates||[])].filter(k=>M.has(k)).slice(0,10);if(!gk.length)return ways1(l,M,null);
+ const G=ginfo(l),sum={},cnt={},W={},need=Math.ceil(gk.length/2),pc=c=>{let n=0;for(;c;c>>=1)n+=c&1;return n};
+ for(let c=0;c<1<<gk.length;c++){if(pc(c)<need)continue;const w=ways1(l,M,new Set(gk.filter((_,i)=>c>>i&1)));for(const s of G.stubs)if(s&&w[s.n]!==undefined){sum[s.n]=(sum[s.n]||0)+w[s.n];cnt[s.n]=(cnt[s.n]||0)+1}}
+ const open=ways1(l,M,null);for(const s of G.stubs)if(s&&open[s.n]!==undefined)W[s.n]=cnt[s.n]?sum[s.n]/cnt[s.n]:open[s.n];
  const v=Object.values(W);W.def=v.length?v.reduce((a,b)=>a+b,0)/v.length:12;return W}
-const waysOwn=l=>{const L=LEVELS[l];if(!L._wo){const M=new Map();for(const t of ginfo(l).tiles.values())M.set(t.k,t.mask);L._wo=ways(l,M)}return L._wo};
+// the road cells that carry a gate: as the game has them, and as they lie now (moved, deleted and added gates)
+const gcell=(x,z)=>ck(Math.round(x),Math.round(z));
+function gatesOwn(l){return gateUnits(l).map(u=>gcell(u[2],u[4]))}
+function gatesNow(l){const sm=smods[l]||{},sd=sdel[l]||{},r=[];for(const u of gateUnits(l)){if(sd[u[0]])continue;const c=sm[u[0]];r.push(gcell(u[2]+(c?c.d[0]:0),u[4]+(c?c.d[2]:0)))}for(const g of gmods[l]||[])r.push(gcell(g.x,g.z));return r}
+function ways1(l,M,cut){const G=ginfo(l),W={},strict=k=>{const m=M.get(k),[x,z]=un(k);for(let j=0;j<4;j++)if(m>>j&1&&G.pcells.has(ck(x+GD[j][0],z+GD[j][1])))return true;return false},loose=k=>{const [x,z]=un(k);return GD.some(d=>G.pcells.has(ck(x+d[0],z+d[1])))},goal=[...M.keys()].some(strict)?strict:loose;
+ for(const s of G.stubs){if(!s)continue;const k0=ck(...s.c);if(!M.has(k0))continue;const D=new Map([[k0,0]]),q=[k0];
+  for(let i=0;i<q.length;i++){const k=q[i];if(goal(k)){W[s.n]=D.get(k)+3;break}const m=M.get(k),[x,z]=un(k);for(let j=0;j<4;j++)if(m>>j&1){const nk=ck(x+GD[j][0],z+GD[j][1]);if(M.has(nk)&&!D.has(nk)&&!(cut&&cut.has(nk))){D.set(nk,D.get(k)+1);q.push(nk)}}}}
+ const v=Object.values(W);W.def=v.length?v.reduce((a,b)=>a+b,0)/v.length:12;return W}
+const waysOwn=l=>{const L=LEVELS[l];if(!L._wo){const M=new Map();for(const t of ginfo(l).tiles.values())M.set(t.k,t.mask);L._wo=ways(l,M,gatesOwn(l))}return L._wo};
 function waveNeed(st,way){const ev=[],by=new Map(st.map(s=>[s[0],s]));
  for(const s of st){if(LONER.test(s[2]))continue;let p=s,t0=0,g=0;while(p[4]&&by.has(p[3])&&g++<5){p=by.get(p[3]);t0+=p[5]}if(p[4])continue;const v=ESPD[s[2]];if(!v)continue;
   const L=way[p[3]]||way.def,h=s[8]+s[9];for(let i=0;i<s[7];i++){const t=(t0+s[5]+i*s[6])/1000;ev.push([t,t+L/v,h])}}
@@ -1082,7 +1096,7 @@ function gready(l){const G=ginfo(l);if(G.err.length){gsay('This level cannot be 
 function doRandom(seed){const l=lv,on=k=>$(k).checked;if(!gready(l))return;const rnd=mrand(seed),des={},G=ginfo(l);$('gseed').value=seed;
  if(on('groad')){des.roads=genRoad(l,rnd,+$('glen').value,Math.max(0,parseInt($('gent').value)||0));if(!des.roads){gsay(genRoad.why=='room'?'No road was found that fits: the file of this level has room for only a few extra road tiles. Try again, or pick a shorter road.':'No road could be made with this number. Try again, or pick a shorter road.',1);return}}
  if(on('groad')||on('gzone'))des.zones='auto';
- des.crates=on('gcrate');des.scenery=on('gscen')?'shuffle':des.zones?'fix':null;des.floor=on('gfloor');if(on('gwave'))des.waves=genWaves(l,rnd,+$('gdiff').value,{old:waysOwn(l),now:ways(l,des.roads?roadMasks(l,des.roads).M:roadNow(l))});
+ des.crates=on('gcrate');des.scenery=on('gscen')?'shuffle':des.zones?'fix':null;des.floor=on('gfloor');if(on('gwave'))des.waves=genWaves(l,rnd,+$('gdiff').value,{old:waysOwn(l),now:des.roads?ways(l,roadMasks(l,des.roads).M,(des.roads.gates||[]).map(g=>g.k)):ways(l,roadNow(l),gatesNow(l))});
  if(!des.roads&&!des.zones&&!des.crates&&!des.scenery&&!des.floor&&!des.waves){gsay('Tick at least one part.',1);return}
  gsay('Made with number '+seed+': '+makeLevel(l,des,rnd).join(', ')+'. Undo takes it all back in one step.'+(des.roads&&genRoad.short?' The road is shorter than asked: this level has no room for a longer one.':'')+(des.roads?entSay(des.roads,parseInt($('gent').value)||0):''));return true}
 // all levels in one go: each level is made with the same number; a level that gives no road with it tries number+1000, +2000, ...

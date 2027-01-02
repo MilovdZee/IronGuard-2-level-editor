@@ -63,6 +63,7 @@ A random level is meant to be about as hard as the level it replaces, whatever r
   wave would be easier on it. The editor makes up for that: on a longer road a wave gets more enemies in the
   same time, on a shorter road fewer. The measure it uses is the damage a second your towers must at least do
   to let nobody reach the base; the Waves tab shows that number for every wave.
+  In a level with gates the road is measured with at least half of the gates closed.
 - **The first wave is a gentle start.** It is always the lightest wave of the level, so you have time to set up.
 - **It gets harder as you go.** Every next wave is heavier than the ones before, with some chance in it. The
   waves are based on the game's own waves of that level, so later levels stay harder than early ones too.

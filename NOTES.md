@@ -1061,3 +1061,28 @@ while others come in.
   enemies than the game (732 against 332 in the one run). Whether the game's gates start closed is not known.
   Open question to the user.
 
+## The crossing side road must be walked too (2027-01-02)
+
+- The user showed a random road with a stretch no enemy takes. Found on level 14 (3 gates, keeps a crossing): the
+  side road that turns a junction into a crossing (`paths.spurs`) was left out of the count of unused road cells
+  (`paths.dead`); 2 of 6 roads had 3 unused cells. Now only a branch to a base entrance is left out (those are
+  checked by `entUse`); the count is also made in a level without gates when there is such a side road.
+- Checked in the browser on level 14, 12 numbers over all five road lengths: 0 unused cells, 3 of 3 gates of use,
+  crossing kept, in all 12. NOT tried in the game. Whether level 14 is the level of the user's picture is a guess.
+- Still possible: two ways of exactly the same length count both as used, while the game picks one of them.
+
+## Waves in a level with gates: the road with half the gates closed (2027-01-02)
+
+- Asked by the user: "Calculate the difficulty and decide on waves with at least half the gates closed".
+- `ways(l,M,gates)`: with gates, the way of a spawn point is the average of its shortest way over every choice of
+  closed gates with at least half of them closed (rounded up) that leaves the base reachable (Claude's choice of
+  "average"). `ways1` is the old measure with all gates open. `gatesOwn` / `gatesNow` give the gate cells of the
+  game and of the map as it is now; a new random road uses its planned gates. Used for the game's own road, the
+  Waves tab figure and the road-length rule of `genWaves`. Levels without gates are not changed.
+- Checked in the browser: level 12 own road 5 m open -> 17 m with gates; level 14 about 9 -> 16 m. Three random
+  levels each ("as long as now"): way 40-45 m (level 12) and 30-36 m (level 14); enemies 555-772 against 332 in
+  the game (level 12) and 902-1009 against 464 (level 14); heaviest wave 148 against 141 damage a second
+  (level 12, one case) and 246 against 252 (level 14, one case). NOT tried in the game.
+- Open: with the long loops the random road is 2 to 2.5 times as long as the game's, so a random gate level gets
+  about twice the enemies. Whether about 1000 enemies in a level runs well on the headset is not known.
+
