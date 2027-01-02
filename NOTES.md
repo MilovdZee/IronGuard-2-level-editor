@@ -1139,3 +1139,46 @@ while others come in.
   tiles, removed objects, moved items, waves, floor, light, areas and gates; three scenery moves differ by 1 mm
   (rounding in the file). The file dialog itself and the question were not clicked through.
 
+## Hero start and player start (2027-01-02)
+
+- The user: "In level 12 the hero got stuck and I could not move it"; "Does the hero maybe always start at the
+  same spot?"; "Just also place the hero start a bit in the center"; "Also show the hero start on the map and
+  make it movable. Just like the player start"; "Also move the player start spot to a suitable place a bit in the
+  center of where everything is happening. And then a bit at the edge looking to the center".
+- Found in the game file: every level has one object `_LevelControl/SuperWeaponManager/HeroDestinationTarget`
+  with the script `IG_HeroTarget` (level 12 at -3.278, 0; level 1 at -3.476, 1.471). Taken to be where the hero
+  stands at the start (Claude's reading of the name; not proven in the game). In 9 of 12 random levels 12 the
+  ground at that spot was closed for heroes: scenery or a build zone had been put on it. Random levels also leave
+  closed-in pockets of hero ground (up to 240 cells of 10 cm); those are not removed.
+- Data: `tools/extract.py` exports it as item kind `hero`; `tools/mkdata.py` keeps its path, and the `yaw` of the
+  player start (0 = looks along +z, 90 = along +x; checked: level 1 and 12 look at the middle of the map).
+  Someone who set up earlier runs `python3 setup.py --only items,data` once (NOT run that way here: the two tools
+  were run directly). Without a hero item everything below is skipped.
+- Editor: the hero start is drawn as a pink star, movable like the player start, in the legend, the Changes list
+  and the changes file (`kind: "hero"`, moved by the build's general move, no build change needed).
+- Random level (Road ticked): the hero start goes to the free cell nearest to the middle of the box around road
+  and base (not road, base, spawn piece, large object, rock; a cell next to the road is preferred). Nothing else is
+  put on that cell (build zones, crates, scenery). In the hero area the ground within 35 cm is opened, and when
+  the spot is cut off from the largest piece of walkable ground a path three cells wide is opened to it. The
+  hero cell is also kept free and connected when the road is not made anew.
+  The player start goes to the edge of the box around road, base and build zones, 75 cm outside, on the side
+  where the game has it.
+- Looking at the middle: the changes file gives a moved player start `turn` (degrees from how the game has it) so
+  it looks at the middle of the box around road and base; `build.py` turns `XRPlayerRig` by it. This also holds for
+  a player start moved by hand (before, it kept its direction). Worked out when saving, not kept in the editor.
+- Checked in the browser on level 12, 8 numbers: hero spot open and on the main walkable ground in all 8, no road,
+  zone, crate or platform on it; player start outside the zones on the game's side, turn -12 to -23 degrees;
+  save and open gives the same. Dry-run build of one such level passes (hero and player moved, all changes can be
+  made). NOT tried in the game: whether the hero really starts at the moved spot, and whether turning the rig
+  turns what the player sees.
+
+## Opened files and stored names are not trusted (2027-01-02)
+
+- From an automatic security check after a push: names in a changes file went into the page as HTML (Changes
+  list, wave lists), and level keys and ids were not checked (a key like `__proto__`). Changes files are shared
+  between players, so this matters.
+- Now: `esc()` where names go into the page (also covers what is kept in the browser); `applyChanges` keeps only
+  changes for levels that exist (own keys), with numeric ids, and strips `< > & " ' \`` from names (80 characters
+  at most); a wave group must name an enemy the game has. Checked in the browser with a file with such a name,
+  key, id and enemy: 1 loaded (name without the brackets), 3 skipped, waves refused.
+

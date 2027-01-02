@@ -48,7 +48,7 @@ separate processes. All paths come from `tools/cfg.py` (`IG2_WORK`, `IG2_DATA`, 
 | Step | Reader | Writes (in `work/ed/` unless noted) |
 |---|---|---|
 | text | `export_text.py` | `work/export/`: waves per level, balance, `sources.json` |
-| items | `extract.py`, `flag.py` | `lN.json` things in a level (platforms, zones, crates, spawns, road, player); `fN.json` platform manager |
+| items | `extract.py`, `flag.py` | `lN.json` things in a level (platforms, zones, crates, spawns, road, player, hero start); `fN.json` platform manager |
 | shapes | `shapes.py` | `sN.json` outlines for the flat map |
 | routes | `routes_all.py` | `rN.json` route points and links, `hN` header of the route file |
 | areas | `areas.py` | `aN.json` road, hero and air areas (grids of open and closed cells) |

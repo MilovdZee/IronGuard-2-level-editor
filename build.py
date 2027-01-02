@@ -985,6 +985,8 @@ def main():
                     if deg: sc.turn(c['id'], deg)
                     print(f"level {lv:2}: scenery {c.get('name', c['id'])}: {nparts} merged parts, {points} points shifted by {[round(c['to'][i] - c['from'][i], 3) for i in range(3)]}" + (f", turned {deg:g} degrees" if deg else ''))
                 sc.move(c['id'], c['to'])
+                if c.get('kind') == 'player' and c.get('turn'):   # the player start is turned to look at the middle of the action
+                    assert isinstance(c['turn'], (int, float)) and -360 <= c['turn'] <= 360; sc.turn(c['id'], c['turn'])
                 got = sc.world(c['id']); assert max(abs(x - y) for x, y in zip(got, c['to'])) < 1e-3
                 if c.get('kind') not in ('node', 'scenery'): print(f"level {lv:2}: {c.get('path', c['id'])}  {c['from']} -> {c['to']}")
             opt = lvopt.get(lv)

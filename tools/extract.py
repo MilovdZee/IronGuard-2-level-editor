@@ -3,7 +3,7 @@ import sys,os,struct,json,math,collections,glob
 S=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,S); from scene import Scene,B
 n=int(sys.argv[1]); f=iglevel(n)
 s=Scene(f); L=s.L
-KIND={'IG_BuildZone':'zone','BonusCrate':'crate','IG_SpawnerDescriptor':'spawn','IG_BaseDescriptor':'base','RoadPart':'road','IG_PlayerRig':'player','PlatformControl':'platform'}
+KIND={'IG_BuildZone':'zone','BonusCrate':'crate','IG_SpawnerDescriptor':'spawn','IG_BaseDescriptor':'base','RoadPart':'road','IG_PlayerRig':'player','PlatformControl':'platform','IG_HeroTarget':'hero'}   # hero: where the hero stands at the start, one fixed spot per level
 yaw=lambda q:round(math.degrees(math.atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]*q[1]+q[2]*q[2]))),1)
 items=[]; seen=set()
 for cls,ps in s.bycls.items():

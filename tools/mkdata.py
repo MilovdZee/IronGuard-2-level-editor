@@ -10,7 +10,8 @@ for n in range(1,31):
     for i in d['items']:
         if not i['on']: continue
         k={a:i[a] for a in('id','kind','name','x','y','z')}
-        if i['kind'] in('platform','zone','crate','player'): k['path']=i['path']
+        if i['kind'] in('platform','zone','crate','player','hero'): k['path']=i['path']
+        if i['kind']=='player': k['yaw']=i['yaw']   # the way the player looks: 0 = along +z, 90 = along +x
         if 'n' in i: k['n']=i['n']
         its.append(k)
     for q in json.load(open(S+'/ed/decor.json'))[str(n)]: its.append({'id':q[0],'kind':'decor','name':q[1],'x':q[2],'y':q[3],'z':q[4]})   # loose signs, smoke and blinking lights: not drawn, they follow scenery in the Create tab
