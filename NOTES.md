@@ -1219,3 +1219,17 @@ while others come in.
   sign off the road, none removed, all 1 cell outside the field (still on the island, 0 to 30 cm up).
   Browser only. Not looked at: loose scenery without a sign, which is still removed when the field is full.
 
+## Ways from the spawn points about equally long (2027-01-02)
+
+- The user: "When there are two spawn make the roads from all spawn within 50% deviation the same length to the
+  base with 50% of the blockers closed". Read by Claude as: for two or more spawn points, the longest way is at
+  most 1.5 times the shortest (`GEV`), each way being the `ways()` measure (average over every choice with at
+  least half of the gates closed; without gates the plain shortest way). The exact meaning of "50% deviation" was
+  not asked back.
+- `genRoad`: a road that breaks the rule is not taken (`waysEven`); given up after 600 tries in a gate level and
+  260 without gates, so a level always gets a road; the fallback road prefers one that keeps the rule.
+- Level 17 (2 spawn points, 4 gates), 10 numbers, "As long as now": over the limit 4 of 10 before (up to 1.83),
+  0 of 10 now (1.02 to 1.49); about 1.9 s per road (was 1.5 s). Level 1 (2 spawn points, no gates), 8 numbers:
+  2 of 8 over before (1.62), 0 of 8 now. Browser only. Levels with 3 or 4 spawn points (9, 14, 19, 24, 25) not
+  tried; the AI design path and roads laid by hand are not checked.
+

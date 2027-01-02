@@ -731,9 +731,11 @@ function entUse(l,M,gates){const G=ginfo(l),gk=(gates||[]).map(g=>g.k),ent=G.ent
 // way with half of the gates closed should not come out twice that of the game. The tries take turns with five lengths of main road
 // (GMS); of the good roads found the one is used whose way, measured with half of the gates closed, is nearest to that of the game's
 // own road times the chosen road length, and among those the one with the longest ways round (GPW weighs the two)
-let GMS=[.2,.3,.45,.6,.75],GRF=[1,.6,.35],GPW=6,GSP=140,GNP=60;
+let GMS=[.2,.3,.45,.6,.75],GRF=[1,.6,.35],GPW=6,GSP=140,GNP=60,GEV=1.5;
 // how much of the level a road covers (asked by the user: on level 12 everything stayed in a small area): the box around
 // the road as a part of the box around the game's own road and build zones, 0 to 1. GSP = its weight when a road is picked
+// the longest way from a spawn point to the base divided by the shortest (1 = all the same)
+function waysEven(W){const v=Object.keys(W).filter(k=>k!='def').map(k=>W[k]);return v.length<2?1:Math.max(...v)/Math.max(1,Math.min(...v))}
 function spreadOf(l,keys){const [x0,x1,z0,z1]=ginfo(l).b;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const k of keys){const [x,z]=un(k);if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}return a>b?0:(b-a+1)*(d-c+1)/((x1-x0+1)*(z1-z0+1))}   // GRF: how far out the side roads run, also in turns
 function genRoad(l,rnd,len,nent){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,entK=new Map(G.entries.map(e=>[ck(...e.c),e])),stubK=new Set(G.stubs.map(s=>ck(...s.c))),hard=new Set([...G.pcells,...G.fixed]),NB=new Set(G.entries.map(e=>e.b));
  // a level without a T piece (19 and 24 have a crossing only) would get a crossing with an arm that leads nowhere at every junction.
@@ -835,11 +837,15 @@ function genRoad(l,rnd,len,nent){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,e
     const ng=nG?paths.gates.filter(g=>g.useful).length:0;// the side road that turns a junction into a crossing must be walked too (the user saw one that no enemy took): only a branch to a
      // base entrance is left out of this count, entUse checks those. Also counted in a level without gates
      if(!nG&&(paths.spurs||[]).some(p=>!entK.has(ck(...p[p.length-1])))){const RM=roadMasks(l,paths).M,use=roadUse(l,RM,[]),sk=new Set();paths.spurs.forEach(p=>{if(entK.has(ck(...p[p.length-1])))p.forEach(c=>sk.add(ck(...c)))});paths.dead=[...RM.keys()].filter(k=>!use.has(k)&&!sk.has(k)).length}
-     const nd=paths.dead||0;{const U=entUse(l,roadMasks(l,paths).M,paths.gates);paths.ne=U.used;paths.idle=U.idle}const eok=(!ET||paths.ne==ET)&&!paths.idle;if(ok&&ng==nG&&!nd&&(xok||att>=250)&&(eok||att>=280)){if(!nG)return paths;
+     const nd=paths.dead||0;{const U=entUse(l,roadMasks(l,paths).M,paths.gates);paths.ne=U.used;paths.idle=U.idle}const eok=(!ET||paths.ne==ET)&&!paths.idle;
+     // more than one spawn point (asked by the user): the ways to the base, with half of the gates closed, may differ by half at most:
+     // the longest is not more than 1.5 times the shortest. Given up after many tries, so a level always gets a road
+     const bal=G.stubs.length<2||!ok||waysEven(ways(l,roadMasks(l,paths).M,(paths.gates||[]).map(g=>g.k)))<=GEV;paths.bal=bal;
+     if(ok&&ng==nG&&!nd&&(xok||att>=250)&&(eok||att>=280)&&(bal||att>=(nG?600:260))){if(!nG)return paths;
       // of the first GNP good roads, or what is found in two seconds, one is picked: see GMS above
       paths.gs=paths.gates.reduce((a,g)=>a+Math.min(g.gain||0,30),0);paths.way=ways(l,roadMasks(l,paths).M,paths.gates.map(g=>g.k)).def;paths.sp=spreadOf(l,used.keys());paths.ps=Math.min(paths.gs,60)/2-GPW*Math.max(0,Math.abs(paths.way-WT)-WT*.1)+GSP*paths.sp;
       if(!pick||paths.ps>pick.ps)pick=paths;if(++npick>=GNP||Date.now()-T0>2000)return pick;continue}
-     if(pick&&Date.now()-T0>2000)return pick;const sc=ng*100+(nG?paths.gates.length*10:0)+(ok?5:0)+(xok?1000:0)+f-nd*3+(nG?0:GSP*spreadOf(l,used.keys()))+(ET?500-200*Math.abs(paths.ne-ET):0)-300*paths.idle;if(sc>bestF){bestF=sc;best=paths;bestOk=ok}if(nG&&ok&&++tries>=700)break}}}}
+     if(pick&&Date.now()-T0>2000)return pick;const sc=ng*100+(nG?paths.gates.length*10:0)+(ok?5:0)+(xok?1000:0)+f-nd*3+(bal?50:0)+(nG?0:GSP*spreadOf(l,used.keys()))+(ET?500-200*Math.abs(paths.ne-ET):0)-300*paths.idle;if(sc>bestF){bestF=sc;best=paths;bestOk=ok}if(nG&&ok&&++tries>=700)break}}}}
  if(pick)return pick;genRoad.short=!!best&&!bestOk;return best}
 // the road cells that lie on a shortest way from a spawn point to the base, for some choice of open and closed gates
 // (enemies are taken to walk the shortest open way). A cell that is never in this set is road that is never used.
