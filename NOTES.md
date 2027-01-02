@@ -1270,3 +1270,18 @@ while others come in.
   "Very long", 6 numbers each: all within 1.5. Level 1 (6), level 19 with 3 spawn points (6), level 3 (4): all
   within 1.5, full length. Under 0.2 s per road. Browser only. Gate levels unchanged (rule given up after 600 tries).
 
+## Levels with a timer: enemies until the time is up (2027-01-02)
+
+- The user: "Level 8 is with a timer but the timer was not finished but there were no enemies coming anymore".
+- Found in the wave files: levels 8, 19 and 24 have one single wave, with the game's last enemy coming in at 480,
+  591 and 926 s. Taken as the timer levels and as the length of the timer (Claude's reading: the timer itself was
+  not found in the game data; 480 s is exactly 8 minutes).
+- Random waves placed the groups by chance inside that time, so the last enemy came in anywhere from 418 to 521 s
+  on level 8 (6 numbers): up to a minute too early, or after the end.
+- Now `genWaves`, for a level with one wave: start times and intervals of the made groups are scaled so the last
+  walking enemy comes in exactly when the game's own last one does, and a group that would start more than 15 s
+  (`GGAP`) after everything before it has come in is pulled forward. The number of enemies is not changed.
+- Level 8, 6 numbers: last enemy at 480 s in all, longest stretch without a new enemy 9 to 14 s (game: 24 s),
+  194 to 282 enemies as before. Level 19 (3 numbers): 591 s; level 24 (3): 926 s. Level 7 (12 waves) unchanged
+  path. Browser only, not tried in the game. Waves edited by hand are not checked against the timer.
+

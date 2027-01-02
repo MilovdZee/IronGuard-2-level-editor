@@ -731,7 +731,7 @@ function entUse(l,M,gates){const G=ginfo(l),gk=(gates||[]).map(g=>g.k),ent=G.ent
 // way with half of the gates closed should not come out twice that of the game. The tries take turns with five lengths of main road
 // (GMS); of the good roads found the one is used whose way, measured with half of the gates closed, is nearest to that of the game's
 // own road times the chosen road length, and among those the one with the longest ways round (GPW weighs the two)
-let GMS=[.2,.3,.45,.6,.75],GRF=[1,.6,.35],GPW=6,GSP=140,GNP=60,GEV=1.5,GXA=700,GEX=3000;
+let GMS=[.2,.3,.45,.6,.75],GRF=[1,.6,.35],GPW=6,GSP=140,GNP=60,GEV=1.5,GXA=700,GEX=3000,GGAP=15000;
 // how much of the level a road covers (asked by the user: on level 12 everything stayed in a small area): the box around
 // the road as a part of the box around the game's own road and build zones, 0 to 1. GSP = its weight when a road is picked
 // the longest way from a spawn point to the base divided by the shortest (1 = all the same)
@@ -1117,6 +1117,15 @@ function genWaves(l,rnd,diff,way){const O=LEVELS[l].waves.streams,keep=wkeep(l),
   let lo=.25,hi=4;for(let i=0;i<12;i++){const f=Math.sqrt(lo*hi);set(f);if(N()<A)lo=f;else hi=f}set(lo);const d=Math.abs(N()-A);set(hi);if(Math.abs(N()-A)>d)set(lo)}
  if(ws.length>1){const w1=ws[0],mn=Math.min(...ws.slice(1).map(wsum));for(let i=0;i<300&&wsum(w1)>=mn;i++){const s=out.filter(s=>s[1]==w1&&!s[4]&&s[7]>1).sort((a,b)=>b[7]*(b[8]+b[9])-a[7]*(a[8]+a[9]))[0];if(!s)break;s[7]--}
   const ot=out.filter(s=>s[1]==w1&&!s[4]&&!LONER.test(s[2]));for(const s of out)if(s[1]==w1&&!s[4]&&LONER.test(s[2])&&ot.length&&!ot.some(o=>s[5]>=o[5]&&s[5]<=o[5]+o[6]*(o[7]-1)))s[5]=ot[0][5]}
+ // a level with a timer (8, 19 and 24: one single wave of 8 to 15 minutes in the game): enemies must keep coming until the time is up
+ // (the user played a random level 8 where they stopped long before). The groups made here are stretched or pressed in time so the
+ // last enemy comes in when the game's own last one does; after that no stretch without a new enemy may be longer than GGAP
+ if(nW==1){const endOf=s=>s[5]+s[6]*(s[7]-1),TO=Math.max(...O.filter(s=>!s[4]).map(endOf)),mine=out.filter(s=>!s[4]&&!keep.has(s[0])),T1=Math.max(0,...mine.map(endOf));
+  if(mine.length&&TO>0&&T1>0){const f=TO/T1;for(const s of mine){s[5]=Math.round(s[5]*f/500)*500;if(s[7]>1)s[6]=Math.max(LONER.test(s[2])?3000:300,Math.round(s[6]*f/100)*100)}
+   const last=mine.filter(s=>!LONER.test(s[2])).sort((a,b)=>endOf(b)-endOf(a))[0];if(last&&endOf(last)<TO){if(last[7]>1)last[6]=Math.ceil((TO-last[5])/(last[7]-1)/100)*100;else last[5]=TO}
+   // holes: a group that starts more than GGAP after everything before it has come in is pulled forward
+   const ord=mine.slice().sort((a,b)=>a[5]-b[5]);let cov=0;for(const s of ord){if(s[5]>cov+GGAP&&s!==last)s[5]=Math.round((cov+GGAP)/500)*500;cov=Math.max(cov,endOf(s))}
+   if(last&&endOf(last)<TO){if(last[7]>1)last[6]=Math.ceil((TO-last[5])/(last[7]-1)/100)*100;else last[5]=TO}}}
  // corruptors also stop coming when the last enemy that walks to the base has come in (asked by the user: else the air stays full of
  // corruptors long after the others are gone). The group starts earlier if needed, then comes in faster (never under 3 s apart: set by the user), and
  // only when that is not enough it gets smaller

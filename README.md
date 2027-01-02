@@ -91,6 +91,9 @@ Nearly all of this has been tried in the game on the headset and works: moved an
 floor, light, waves and random levels, including the rules for street lights and for objects with a sign, and a
 whole set of 30 random levels. `NOTES.md` keeps the list of what is proven.
 
+In a level with a timer (8, 19 and 24, one long wave) enemies keep coming until the game's own last enemy
+would have come in, so the level does not run dry before the time is up.
+
 ## No game data in this project
 
 This project holds only code. It contains nothing from the game: no levels, models, pictures or numbers.
