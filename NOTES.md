@@ -1256,3 +1256,17 @@ while others come in.
   full length. About 2 s per road in gate levels. Browser only; how the game really chooses between two equal
   ways is not known.
 
+## Equal ways made firm in levels without gates (2027-01-02)
+
+- The user, with a picture of level 22 (one spawn point with a long winding road, the other with a short one):
+  "I mentioned that road lengths must be at least within 50% from each other. And if there are blockers just
+  close half the blockers for the calculation."
+- Cause: the correction of earlier that day gave the rule up after 120 tries in levels without gates. Reproduced
+  on level 22: 1 of 8 numbers had ways of 30 and 10 m.
+- Now, for more than one spawn point and no gates: the tries with the full rules (the first 150) are repeated up to
+  `GEX` = 3000 tries or 2.5 s before any rule loosens, and the equal-ways rule is only given up after that. Road
+  length is kept (no short roads).
+- "As long as now" unless said: level 22, 8 numbers: all within 1.5 (1.0 to 1.5), 26 to 32 tiles; "Shortest" and
+  "Very long", 6 numbers each: all within 1.5. Level 1 (6), level 19 with 3 spawn points (6), level 3 (4): all
+  within 1.5, full length. Under 0.2 s per road. Browser only. Gate levels unchanged (rule given up after 600 tries).
+

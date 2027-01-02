@@ -731,7 +731,7 @@ function entUse(l,M,gates){const G=ginfo(l),gk=(gates||[]).map(g=>g.k),ent=G.ent
 // way with half of the gates closed should not come out twice that of the game. The tries take turns with five lengths of main road
 // (GMS); of the good roads found the one is used whose way, measured with half of the gates closed, is nearest to that of the game's
 // own road times the chosen road length, and among those the one with the longest ways round (GPW weighs the two)
-let GMS=[.2,.3,.45,.6,.75],GRF=[1,.6,.35],GPW=6,GSP=140,GNP=60,GEV=1.5,GXA=700;
+let GMS=[.2,.3,.45,.6,.75],GRF=[1,.6,.35],GPW=6,GSP=140,GNP=60,GEV=1.5,GXA=700,GEX=3000;
 // how much of the level a road covers (asked by the user: on level 12 everything stayed in a small area): the box around
 // the road as a part of the box around the game's own road and build zones, 0 to 1. GSP = its weight when a road is picked
 // the longest way from a spawn point to the base divided by the shortest (1 = all the same)
@@ -751,7 +751,11 @@ function genRoad(l,rnd,len,nent){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,e
  // Without gates every spawn point has one shortest way, so no more entrances than spawn points can be in use
  const nG0=gateUnits(l).length,ET=Math.max(0,Math.min(nent||0,G.entries.length,nG0?99:G.stubs.length));genRoad.cap=nG0?G.entries.length:Math.min(G.entries.length,G.stubs.length);
  const okCell=(c,k)=>c[0]>=x0&&c[0]<=x1&&c[1]>=z0&&c[1]<=z1&&!hard.has(k)&&(stubK.has(k)||entK.has(k)||!(S&&S.block.has(k)));
- genRoad.why='';genRoad.short=false;let best=null,bestF=0,bestOk=false,tries=0,pick=null,npick=0;const WT=waysOwn(l).def*[.6,.85,1,1.6,2.2][len];const nG=hasT?gateUnits(l).length:0,T0=Date.now();for(let att=0;att<(nG?1500:300);att++){if(best&&att>300&&Date.now()-T0>4000)break;const gm=GMS[att%GMS.length];let pend=null,nx=0;const used=new Map(),paths=[],reached=new Set(),K=att<200||len>2?[.6,2.5,5,5,6][len]||2.5:.3,W=new Map();let fail=false;
+ genRoad.why='';genRoad.short=false;let best=null,bestF=0,bestOk=false,tries=0,pick=null,npick=0;const WT=waysOwn(l).def*[.6,.85,1,1.6,2.2][len];const nG=hasT?gateUnits(l).length:0,T0=Date.now();
+ // more than one spawn point and no gates: the tries with the full rules (the first 150) are done again and again, up to GEX tries or
+ // 2.5 s, before the rules loosen; the equal-ways rule (see bal) is only given up after that (the user saw level 22 with one road far longer)
+ const EX=!nG&&G.stubs.length>1?GEX:0;
+ for(let a0=0;a0<(nG?1500:300+EX);a0++){if(a0<EX&&Date.now()-T0>2500)a0=EX;const att=a0<EX?a0%150:a0-EX;if(best&&att>300&&Date.now()-T0>4000)break;const gm=GMS[att%GMS.length];let pend=null,nx=0;const used=new Map(),paths=[],reached=new Set(),K=att<200||len>2?[.6,2.5,5,5,6][len]||2.5:.3,W=new Map();let fail=false;
   const joinable=(k,j)=>{const u=used.get(k);if(!(u.axis>=0&&(j&1)!=u.axis))return false;if(hasT)return true;if(!xmode||entK.has(k)||stubK.has(k))return false;const c=un(k),o=[c[0]+GD[j][0],c[1]+GD[j][1]],ok=ck(...o);return okCell(o,ok)&&!used.has(ok)&&!entK.has(ok)};
   // in xmode the roads are laid in a chance order: the road the others run into has to lie between them
   const order=G.stubs.map((_,i)=>i);if(xmode)for(let i=order.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
@@ -844,7 +848,7 @@ function genRoad(l,rnd,len,nent){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,e
      // more than one spawn point (asked by the user): the ways to the base, with half of the gates closed, may differ by half at most:
      // the longest is not more than 1.5 times the shortest. Given up after many tries, so a level always gets a road
      const bal=G.stubs.length<2||!ok||waysEven(ways(l,roadMasks(l,paths).M,(paths.gates||[]).map(g=>g.k)))<=GEV;paths.bal=bal;
-     if(ok&&ng==nG&&!nd&&(xok||att>=(nG?GXA:250))&&(eok||att>=280)&&(bal||att>=(nG?600:120))){if(!nG)return paths;
+     if(ok&&ng==nG&&!nd&&(xok||att>=(nG?GXA:250))&&(eok||att>=280)&&(bal||(a0>=EX&&att>=(nG?600:120)))){if(!nG)return paths;
       // of the first GNP good roads, or what is found in two seconds, one is picked: see GMS above
       paths.gs=paths.gates.reduce((a,g)=>a+Math.min(g.gain||0,30),0);paths.way=ways(l,roadMasks(l,paths).M,paths.gates.map(g=>g.k)).def;paths.sp=spreadOf(l,used.keys());paths.ps=Math.min(paths.gs,60)/2-GPW*Math.max(0,Math.abs(paths.way-WT)-WT*.1)+GSP*paths.sp+(wantX&&xok?1000:0);
       if(!pick||paths.ps>pick.ps)pick=paths;if(++npick>=GNP||Date.now()-T0>2000)return pick;continue}
