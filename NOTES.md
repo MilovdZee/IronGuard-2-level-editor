@@ -1103,3 +1103,26 @@ while others come in.
   the five lengths: 21, 24, 22, 28, 38 m. Three full random levels 12: 426, 279 and 435 enemies against 332 in the
   game (was 555-772). Making a road takes 0.3 to 0.6 s. NOT tried in the game.
 
+## The floor where the old road lay is filled in (2027-01-02)
+
+- Asked by the user: "Try to fill in the floor where the old roads where".
+- Found: the light was already filled in (`lightAuto` treats a moved road tile like moved scenery; level 1: 77
+  under the old road against 76 beside it). What stayed behind is the floor itself: the game has another mix of
+  ground materials under its road (level 1: rock 193 of 255 under the road, 67 beside it).
+- `fillOldRoad(l)`, called by `makeLevel` when Road is ticked, after the floor patches: the cells of the game's
+  road where no road lies now, 15 cm wider on every side, get the material mix of the ground around them, grown
+  inwards from the edge (240 rounds). Ground under a road that lies there now, under the base platform and under
+  spawn pieces is left alone and is not used as a source. It goes into the floor changes like hand paint, so
+  Undo and the changes file work as for floor patches; the Create message says "floor filled in where N old road
+  tiles lay". Only for random levels, not when road tiles are moved by hand on the Roads tab (not asked).
+- Checked in the browser on level 1, number 11: 18 old road cells, mix under the old road after the fill
+  123/58/29/45 against 133/67/12/43 for free ground (was 17/193/0/44); about 0.1 s; looked at with roads hidden:
+  the rock strip of the old road is gone. NOT tried in the game (painted floor was proven in the game earlier).
+
+## Floor brush: Very soft edge (2027-01-02)
+
+- Asked by the user: "while drawing the floor add a 'Very soft edge' option". Third choice in the Brush list of
+  the Floor tab: the paint fades over the whole brush and is full only in the middle (Soft edge fades over the
+  outer 60%). Checked in the browser with a 1.2 m brush: strength at 0, 25, 50, 75 and 95% of the radius is
+  254, 206, 117, 33, none (Soft: 255, 255, 226, 81, 3; Hard: 255 everywhere).
+

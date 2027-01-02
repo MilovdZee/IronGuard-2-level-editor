@@ -68,8 +68,8 @@ ul{list-style:none;margin:0;padding:0}li.c{display:flex;gap:6px;align-items:base
  </div><div class="tab" data-t="area"><h2>Paint areas</h2><div class="row" style="flex-wrap:wrap"><select id="parea"><option value="">Off</option><option value="aroad">Road area</option><option value="ahero">Hero area</option><option value="aair">Air area</option></select><select id="pval"><option value="1">Open cells</option><option value="0">Close cells</option></select><select id="psize" title="Brush size"><option value="1">1 cell</option><option value="3" selected>3 cells</option><option value="5">5 cells</option><option value="9">9 cells</option><option value="15">15 cells</option></select></div>
  <div class="note">Pick an area, then drag over the map to open or close its cells. Opened cells show green, closed cells red. While painting is on, objects cannot be selected; set it to Off again to move things. Not tested on the headset yet.</div>
  </div>
- <div class="tab" data-t="floor"><h2>Paint the floor</h2><div id="fmat"></div><div class="row" style="margin-top:6px"><label>Brush</label><select id="fsize"><option value=".15">15 cm</option><option value=".3">30 cm</option><option value=".6" selected>60 cm</option><option value="1.2">1.2 m</option><option value="2.5">2.5 m</option></select><select id="fedge"><option value="soft" selected>Soft edge</option><option value="hard">Hard edge</option></select></div>
- <div class="note">The floor of a level is a mix of up to four ground materials. Pick one and drag over the map to lay it down. With <b>Soft edge</b> the paint fades into the ground around it over the outer part of the brush; with <b>Hard edge</b> the whole brush is fully the picked material. <b>Original floor</b> wipes your paint off again. Only the materials this level has are offered. The map shows the materials with the game's own pictures; <b>Floor patterns</b> under Show switches to plain colours, which makes it easier to see which material lies where. While this tab is open, objects cannot be selected.</div>
+ <div class="tab" data-t="floor"><h2>Paint the floor</h2><div id="fmat"></div><div class="row" style="margin-top:6px"><label>Brush</label><select id="fsize"><option value=".15">15 cm</option><option value=".3">30 cm</option><option value=".6" selected>60 cm</option><option value="1.2">1.2 m</option><option value="2.5">2.5 m</option></select><select id="fedge"><option value="vsoft">Very soft edge</option><option value="soft" selected>Soft edge</option><option value="hard">Hard edge</option></select></div>
+ <div class="note">The floor of a level is a mix of up to four ground materials. Pick one and drag over the map to lay it down. With <b>Soft edge</b> the paint fades into the ground around it over the outer part of the brush; with <b>Very soft edge</b> it fades over the whole brush and is full only in the middle; with <b>Hard edge</b> the whole brush is fully the picked material. <b>Original floor</b> wipes your paint off again. Only the materials this level has are offered. The map shows the materials with the game's own pictures; <b>Floor patterns</b> under Show switches to plain colours, which makes it easier to see which material lies where. While this tab is open, objects cannot be selected.</div>
  </div>
  <div class="tab" data-t="make"><h2>Make this level anew</h2>
   <div class="gchk"><label><input type="checkbox" id="groad" checked> Road</label><label><input type="checkbox" id="gzone" checked> Build zones and platforms</label><label><input type="checkbox" id="gcrate" checked> Hidden crates</label><label><input type="checkbox" id="gscen" checked> Scenery</label><label><input type="checkbox" id="gfloor" checked> Floor</label><label><input type="checkbox" id="gwave" checked> Waves</label></div>
@@ -575,9 +575,9 @@ window.IGF=(n,f)=>{const srcs=[f.png,f.png3].filter(x=>x),ims=[];let left=srcs.l
    if(j==0)for(let i=0;i<d.length;i+=4){base[i]=d[i];base[i+1]=d[i+1];base[i+2]=d[i+2]}else for(let i=0;i<d.length;i+=4)base[i+3]=d[i]});
   floors[n]=Object.assign(f,{ready:true,base,P:new Float64Array(FRES*FRES),img:new Uint8Array(FRES*FRES*4)});delete f.png;delete f.png3;for(const L of f.layers)if(L&&L[2])loadGround(L[2]);floorSync(n);render()};
  srcs.forEach((src,j)=>{const im=new Image();ims[j]=im;im.onload=()=>{if(!--left)done()};im.onerror=fail;im.src=src})};
-function floorAt(w){const F=floors[lv],cs=F.w/FRES,rc=+$('fsize').value/2/cs,cx=(w[0]-F.x)/cs,cz=(w[1]-F.z)/cs,soft=$('fedge').value=='soft',B=F.base;let ch=false;
+function floorAt(w){const F=floors[lv],cs=F.w/FRES,rc=+$('fsize').value/2/cs,cx=(w[0]-F.x)/cs,cz=(w[1]-F.z)/cs,edge=$('fedge').value,soft=edge!='hard',fade=edge=='vsoft'?1:.6,B=F.base;let ch=false;   // very soft (asked by the user): the paint fades over the whole brush, full only in the middle
  for(let z=Math.max(0,Math.floor(cz-rc));z<=Math.min(FRES-1,Math.ceil(cz+rc));z++)for(let x=Math.max(0,Math.floor(cx-rc));x<=Math.min(FRES-1,Math.ceil(cx+rc));x++){const d=Math.hypot(x+.5-cx,z+.5-cz)/rc;if(d>1)continue;
-  let a=1;if(soft){a=Math.min(1,(1-d)/.6);a=a*a*(3-2*a)}if(a<.01)continue;const i=z*FRES+x,o=i*4;let r=drag.fa.get(i);if(!r)drag.fa.set(i,r={p:F.P[i],a:0});if(a<=r.a)continue;r.a=a;
+  let a=1;if(soft){a=Math.min(1,(1-d)/fade);a=a*a*(3-2*a)}if(a<.01)continue;const i=z*FRES+x,o=i*4;let r=drag.fa.get(i);if(!r)drag.fa.set(i,r={p:F.P[i],a:0});if(a<=r.a)continue;r.a=a;
   // from what the cell was when this stroke started, towards the picked material (or the original floor), as far as the strongest touch of the stroke
   const S=r.p>=0?[r.p>>>24,(r.p>>>16)&255,(r.p>>>8)&255,r.p&255]:[B[o],B[o+1],B[o+2],B[o+3]],T=fsel>=0?[0,1,2,3].map(k=>k==fsel?255:0):[B[o],B[o+1],B[o+2],B[o+3]];
   let p=fpack(...S.map((v,k)=>Math.round(v+(T[k]-v)*a)));if(fsel<0&&(a>=1||r.p<0||p==fpack(B[o],B[o+1],B[o+2],B[o+3])))p=-1;if(p==F.P[i])continue;F.P[i]=p;floorCol(F,i);ch=true}return ch}
@@ -983,6 +983,19 @@ function applyAreas(l,roadCells,zoneCells){const S=gscen(l),G=ginfo(l),L=LEVELS[
   roadCells.forEach(sq);if(nm=='hero')zoneCells.forEach(sq);
   const ov={};let m=0;for(const [i,v] of val)if(u[i]!=v){ov[i]=v;m++}if(m){(amods[l]=amods[l]||{})[nm]=ov;n+=m}}
  areaTidy(l);return n}
+// the floor where the game's road lay and no road lies now is filled in (asked by the user): the game has another ground material
+// under its road (level 1: rock under the road, ice beside it), which stayed behind as a strip in the shape of the old road. The
+// strip, a little wider than the road cells, gets the mix of materials of the ground around it, grown inwards from its edge; ground
+// under a road that lies there now, under the base platform and under the spawn pieces is left alone and is not used as a source
+function fillOldRoad(l){const F=floors[l],G=ginfo(l);if(!F||!F.ready)return 0;const now=roadNow(l),old=[...G.tiles.keys()].filter(k=>!now.has(k)&&!G.fixed.has(k));if(!old.length)return 0;
+ const cs=F.w/FRES,N=FRES*FRES,mk=new Uint8Array(N),sq=(k,m,v)=>{const [x,z]=un(k),a=Math.max(0,Math.floor((x-.5-m-F.x)/cs)),b=Math.min(FRES-1,Math.ceil((x+.5+m-F.x)/cs)),c=Math.max(0,Math.floor((z-.5-m-F.z)/cs)),d=Math.min(FRES-1,Math.ceil((z+.5+m-F.z)/cs));for(let Z=c;Z<=d;Z++)for(let X=a;X<=b;X++)mk[Z*FRES+X]=v};
+ for(const k of old)sq(k,.15,1);for(const k of [...now.keys(),...G.pcells,...G.fixed,...G.tiles.keys()].filter(k=>!old.includes(k)))sq(k,.1,2);
+ const V=new Float32Array(N*4),ix=[],B=F.base,mean=[0,0,0,0];let nb=0;
+ for(let i=0;i<N;i++){const q=F.P[i],o=i*4;if(q>=0){V[o]=q>>>24;V[o+1]=(q>>>16)&255;V[o+2]=(q>>>8)&255;V[o+3]=q&255}else for(let c=0;c<4;c++)V[o+c]=B[o+c];if(mk[i]==1)ix.push(i)}
+ const nbs=i=>{const x=i%FRES,r=[];if(x>0)r.push(i-1);if(x<FRES-1)r.push(i+1);if(i>=FRES)r.push(i-FRES);if(i<N-FRES)r.push(i+FRES);return r.filter(j=>mk[j]!=2)};
+ for(const i of ix)for(const j of nbs(i))if(!mk[j]){for(let c=0;c<4;c++)mean[c]+=V[j*4+c];nb++}if(!nb)return 0;for(const i of ix)for(let c=0;c<4;c++)V[i*4+c]=mean[c]/nb;
+ const NB=ix.map(nbs);for(let it=0;it<240;it++)for(let q=0;q<ix.length;q++){const t=it&1?ix.length-1-q:q,i=ix[t],n=NB[t];if(!n.length)continue;for(let c=0;c<4;c++){let sum=0;for(const j of n)sum+=V[j*4+c];V[i*4+c]+=1.7*(sum/n.length-V[i*4+c])}}
+ for(const i of ix){F.P[i]=fpack(...[0,1,2,3].map(c=>Math.max(0,Math.min(255,Math.round(V[i*4+c])))));floorCol(F,i)}F.dirty=true;floorRuns(l);return old.length}
 function applyFloor(l,rnd){const F=floors[l],G=ginfo(l);if(!F||!F.ready)return 0;const [x0,x1,z0,z1]=G.b,cs=F.w/FRES,mats=F.layers.map((L,i)=>L&&i<4?i:-1).filter(i=>i>=0),B=F.base;if(mats.length<2)return 0;
  F.P.fill(-1);const n=6+Math.floor(rnd()*5);
  for(let q=0;q<n;q++){const R=(.7+rnd()*1.2)/cs,k=mats[Math.floor(rnd()*mats.length)],cx=(x0+rnd()*(x1-x0)-F.x)/cs,cz=(z0+rnd()*(z1-z0)-F.z)/cs;
@@ -1092,6 +1105,7 @@ function makeLevel(l,des,rnd){const G=ginfo(l),S=gscen(l),out=[];undo.push([{l,a
    for(const o of S.mov)for(const it of o.decor){const c=sm[o.u[0]];put(l,it.id,sd[o.u[0]]?[it.x,it.y-50,it.z]:c?[it.x+c.d[0],it.y+c.d[1],it.z+c.d[2]]:[it.x,it.y,it.z])}}
   const n=applyAreas(l,rc,zc);if(n)out.push('hero and air areas updated');makeLevel.bad=bad;if(bad.length)out.push('NOTE: something still stands on the road at '+bad.slice(0,6).map(c=>'['+c+']').join(' '))}
  if(des.floor){const n=applyFloor(l,rnd);out.push(n?n+' floor patches':'no floor change (the floor picture is not loaded)')}
+ if(des.roads){const n=fillOldRoad(l);if(n)out.push('floor filled in where '+n+' old road tile'+(n>1?'s':'')+' lay')}
  if(des.waves){const st=des.waves.slice().sort((a,b)=>a[1]-b[1]);if(JSON.stringify(st)==JSON.stringify(LEVELS[l].waves.streams))delete wmods[l];else wmods[l]=st;out.push(`${new Set(st.map(s=>s[1])).size} waves with ${st.reduce((a,s)=>a+s[7],0)} enemies`)}
  if(des.money!==undefined){if(des.money==LEVELS[l].waves.money)delete mmods[l];else mmods[l]=des.money;out.push('starting money '+des.money)}
  for(const o of [mods,smods,sdel])if(o[l]&&!Object.keys(o[l]).length)delete o[l];for(const k in AREA)delete aimg[l+k];$('wlist').dataset.k='';scen=null;sel=null;group.clear();persist();render();return out}

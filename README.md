@@ -29,7 +29,7 @@ its own tab, where single changes or a whole level can be put back as the game h
 | **Move** | Move platforms, build zones, hidden crates and the player's start. Move, turn and delete scenery (buildings, rocks, crystals, containers); signs, smoke and lights go along with their object, and objects keep their height above the ground. Move and turn gates, and add gates to levels that have none. |
 | **Roads** | Add, move, turn and delete road tiles, with the tile types the level already has. The route that enemies walk and the road area follow the tiles by themselves. Single route points can still be dragged for fine-tuning. |
 | **Areas** | Show and paint the three areas the game uses: where ground enemies can be, where your hero units can walk, and where flying units can fly. |
-| **Floor** | Paint the ground with the level's own ground materials, with a soft or a hard brush. |
+| **Floor** | Paint the ground with the level's own ground materials, with a very soft, a soft or a hard brush. |
 | **Light** | Paint the light on the ground: shadows, highlights and coloured glows. Shadows and lamp glows follow moved objects by themselves. |
 | **Waves** | Change the waves: which enemies, from which spawn point, when, how many, and their health, shield and money. Add, copy, move and delete waves and groups. Change the starting money. A list shows every enemy with its picture. |
 | **Create** | Make a level anew with one button: road, build zones and platforms, hidden crates, scenery, floor and waves, each part on or off. Choose how long the road is and how hard the waves are. Every level has a number that gives the same level again. Two more buttons make all 30 levels anew in one go, with one number. Or describe what you want, paste the question into any AI chat and paste its answer back. |
@@ -50,6 +50,7 @@ What a random level keeps to:
 - a road never ends dead, and a level that has a crossing keeps one, with all four sides in use
 - street lights stay with the road: beside it, on straight pieces first, spread evenly, and never on the road itself
 - an object that carries a sign is never taken away; it always gets a place
+- where the game's road lay and no road lies now, the floor is filled in with the ground around it
 - waves get heavier, with the first one the lightest; enemies that never walk to the base never come alone
 - waves are as hard on a long road as on a short one: a longer road gets more enemies in the same time, a shorter
   one fewer. The Waves tab shows the number behind this for every wave: the damage a second your towers must at
