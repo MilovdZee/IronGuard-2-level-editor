@@ -1188,3 +1188,20 @@ while others come in.
   outside, still on the game's side. Level 12, 6 numbers: 0.9 to 3.9 m from the nearest road cell; it can stand
   beside the base, on ground that has a build zone. Browser only.
 
+## Spread the road over the level (2027-01-02)
+
+- The user: "On level 12 everything stays inside quite a small area. Why?" Measured: a random level stays in the box
+  around the game's own road and build zones (`ginfo(l).b`; level 12: 11 x 12 m). The game's road covers 75% of that
+  box (box around the road); random roads at "As long as now" about 41%, because of the shorter main road in gate
+  levels plus side roads that come back next to it. The user then chose "Spread the road: prefer roads that cover
+  more of the area, with the same length and difficulty".
+- Now, gate levels only (the only place where one road is picked out of several): `spreadOf` = box around the road
+  as part of that box; it counts in the pick with weight `GSP` = 140; the pick looks at `GNP` = 60 good roads (was
+  15) or what two seconds give; and the far point of a side road is the one of three chance points farthest from
+  the middle of the road so far.
+- Level 12, 8 numbers, "As long as now": covered 41% -> 59% on average (36 to 91%), way with half the gates closed
+  22.4 -> 22.9 m, road 33 -> 36 tiles, 3 of 3 gates useful, no unused road, 1.1 s per road (was 0.4 s).
+  Tried and dropped: weight 40 and 80 (no effect), 250 (82% covered but the way grows to 30 m).
+- Levels without gates: the first road that fits is still taken, so nothing changes there (level 14 gave the same
+  roads before and after). Browser only, not tried in the game.
+
