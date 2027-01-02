@@ -1126,3 +1126,16 @@ while others come in.
   outer 60%). Checked in the browser with a 1.2 m brush: strength at 0, 25, 50, 75 and 95% of the radius is
   254, 206, 117, 33, none (Soft: 255, 255, 226, 81, 3; Hard: 255 everywhere).
 
+## Opening a changes file replaces what the editor holds (2027-01-02)
+
+- The user opened a changes file and level 12 showed two roads through each other. Cause: `applyChanges` laid the
+  file on top of the changes the editor still held (kept in the browser between visits). Every added road tile of
+  both stayed, and moved or removed objects that were not in the file kept their old change.
+- Now "Open changes file" first asks ("replaces all changes the editor holds now, in every level") when there are
+  changes, then wipes everything (`wipeAll`, the same as "put everything of all levels back") and loads the file.
+  A file that is not a changes file is refused before anything is wiped.
+- Checked in the browser on level 12: random level A saved, random level B made, file of A opened. Laid on top
+  (the old way): 32 road cells and 16 added tiles where A has 28 and 7. Wiped first: the same as A in road, added
+  tiles, removed objects, moved items, waves, floor, light, areas and gates; three scenery moves differ by 1 mm
+  (rounding in the file). The file dialog itself and the question were not clicked through.
+

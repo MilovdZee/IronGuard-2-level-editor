@@ -225,7 +225,8 @@ ways:
   holds what you changed.
 
 To use someone's changes file, open it with "Open changes file" in the editor to look at it first, or build it
-directly:
+directly. Opening a file replaces the changes the editor holds at that moment (it asks first), so save your own
+work before you open another file:
 
 ```bash
 python3 action.py both the_file.json
