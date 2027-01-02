@@ -26,7 +26,7 @@ its own tab, where single changes or a whole level can be put back as the game h
 
 | Tab | What you can do |
 |---|---|
-| **Move** | Move platforms, build zones, hidden crates, the player's start and the hero's start. A moved player start is turned to look at the middle of the level. Move, turn and delete scenery (buildings, rocks, crystals, containers); signs, smoke and lights go along with their object, and objects keep their height above the ground. Move and turn gates, and add gates to levels that have none. |
+| **Move** | Move platforms, build zones, hidden crates, the player's start, the hero's start and the points of the ways that evacuation transports drive. A moved player start is turned to look at the middle of the level. Move, turn and delete scenery (buildings, rocks, crystals, containers); signs, smoke and lights go along with their object, and objects keep their height above the ground. Move and turn gates, and add gates to levels that have none. |
 | **Roads** | Add, move, turn and delete road tiles, with the tile types the level already has. The route that enemies walk and the road area follow the tiles by themselves. Single route points can still be dragged for fine-tuning. |
 | **Areas** | Show and paint the three areas the game uses: where ground enemies can be, where your hero units can walk, and where flying units can fly. |
 | **Floor** | Paint the ground with the level's own ground materials, with a very soft, a soft or a hard brush. |
@@ -51,6 +51,7 @@ What a random level keeps to:
 - street lights stay with the road: beside it, on straight pieces first, spread evenly, and never on the road itself
 - an object that carries a sign is never taken away; it always gets a place
 - in a level with gates, of the roads that fit, one that covers more of the level is preferred
+- in an evacuation level (9, 18, 27) the ways of the transports are laid on the new road, ending on the base
 - every part of the road is walked: a loop only stays when a gate can send enemies over its other half
 - with more than one spawn point the ways to the base are about equally long: the longest is at most one and a half
   times the shortest, measured with half of the gates closed
@@ -81,8 +82,8 @@ The difficulty number is a calculation, not a promise, but levels made this way 
 Boss groups are kept as the game has them.
 
 If you set the editor up before 3 January 2027: run the setup again once with `python3 setup.py --only items,data`
-(it uses the game file you already have). Without it the editor does not know the hero's start or the timer of
-a timer level, and a random level leaves the hero and the player where the game has them.
+(it uses the game file you already have). Without it the editor does not know the hero's start, the timer of
+a timer level or the ways of the evacuation transports, and a random level leaves the hero and the player where the game has them.
 
 What it cannot do: add a 31st level (the game's level list is fixed). Not built: making a level larger, and
 changing turrets, upgrades and the enemies themselves.

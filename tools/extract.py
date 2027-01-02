@@ -16,6 +16,13 @@ for cls,ps in s.bycls.items():
         if k=='spawn': it['n']=struct.unpack('<i',s.data(p)[:4])[0]
         if k=='road': it['tile']=s.name(t)
         items.append(it)
+# evacuation levels (9, 18, 27): every transport drives along its own way, a row of points (Point_1 ... Point_9, Point_Final)
+# under _Gameplay/Pathfinding/TransportWays/Way_N. They lie on the road, the last one on the base. Kind 'tway', w = way, pi = place in the row
+import re as _re
+for t in s.tr:
+    p=s.path(t); m=_re.fullmatch(r'_Gameplay/Pathfinding/TransportWays/Way_(\d+)/Point_(\d+|Final)',p)
+    if not m: continue
+    w=s.world(t); items.append({'id':t,'kind':'tway','name':'Way %s point %s'%(m.group(1),m.group(2).lower()),'path':p,'x':round(w[0],3),'y':round(w[1],3),'z':round(w[2],3),'yaw':0,'on':1,'w':int(m.group(1)),'pi':99 if m.group(2)=='Final' else int(m.group(2))})
 sc=[]
 for t in s.tr:
     p=s.path(t)

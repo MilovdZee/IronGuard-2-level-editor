@@ -11,7 +11,8 @@ for n in range(1,31):
     for i in d['items']:
         if not i['on']: continue
         k={a:i[a] for a in('id','kind','name','x','y','z')}
-        if i['kind'] in('platform','zone','crate','player','hero'): k['path']=i['path']
+        if i['kind'] in('platform','zone','crate','player','hero','tway'): k['path']=i['path']
+        if i['kind']=='tway': k['w']=i['w']; k['pi']=i['pi']   # way of an evacuation transport: which way, and the place in its row (99 = the last point)
         if i['kind']=='player': k['yaw']=i['yaw']   # the way the player looks: 0 = along +z, 90 = along +x
         if 'n' in i: k['n']=i['n']
         its.append(k)

@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><title>IronGuard 2 level editor</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--bg:#f3f5f7;--panel:#fff;--fg:#1c2530;--mute:#66727f;--line:#d5dbe1;--accent:#1f6fd1;--map:#e6ebef;--grid:#d4dbe2;--road:#8d99a6;--roadl:#5f6b77;--route:#fff;--scen:#a9b4bd;--scen0:#c3cbd2;--scen2:#7d8a96;--scenl:#66727f;--zone:#2f8f4e;--plat:#2e8b4a;--crate:#e0a800;--cratel:#7a5c00;--spawn:#d64545;--base:#1f6fd1;--player:#7a3fc4;--hero:#d9318f;--warn:#b25a00;--warnbg:#fff4e0;--chg:#e2572b}
-@media(prefers-color-scheme:dark){:root{--bg:#14181d;--panel:#1d232a;--fg:#e6eaee;--mute:#95a1ad;--line:#333c46;--accent:#5aa2ff;--map:#222a32;--grid:#2c353f;--road:#5d6a77;--roadl:#8493a2;--route:#dfe6ec;--scen:#4a5763;--scen0:#38424c;--scen2:#6a7a89;--scenl:#8795a3;--zone:#56c27a;--plat:#3fae62;--crate:#f0bd2b;--cratel:#fff0b8;--spawn:#ef6a6a;--base:#5aa2ff;--player:#b184f0;--hero:#ff7ac0;--warn:#ffb866;--warnbg:#3a2c14;--chg:#ff8a5c}}
+:root{--bg:#f3f5f7;--panel:#fff;--fg:#1c2530;--mute:#66727f;--line:#d5dbe1;--accent:#1f6fd1;--map:#e6ebef;--grid:#d4dbe2;--road:#8d99a6;--roadl:#5f6b77;--route:#fff;--scen:#a9b4bd;--scen0:#c3cbd2;--scen2:#7d8a96;--scenl:#66727f;--zone:#2f8f4e;--plat:#2e8b4a;--crate:#e0a800;--cratel:#7a5c00;--spawn:#d64545;--base:#1f6fd1;--player:#7a3fc4;--hero:#d9318f;--tway:#0e8f8f;--warn:#b25a00;--warnbg:#fff4e0;--chg:#e2572b}
+@media(prefers-color-scheme:dark){:root{--bg:#14181d;--panel:#1d232a;--fg:#e6eaee;--mute:#95a1ad;--line:#333c46;--accent:#5aa2ff;--map:#222a32;--grid:#2c353f;--road:#5d6a77;--roadl:#8493a2;--route:#dfe6ec;--scen:#4a5763;--scen0:#38424c;--scen2:#6a7a89;--scenl:#8795a3;--zone:#56c27a;--plat:#3fae62;--crate:#f0bd2b;--cratel:#fff0b8;--spawn:#ef6a6a;--base:#5aa2ff;--player:#b184f0;--hero:#ff7ac0;--tway:#3fd0d0;--warn:#ffb866;--warnbg:#3a2c14;--chg:#ff8a5c}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
 body{font:14px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--fg);display:grid;grid-template-rows:auto 1fr;grid-template-columns:1fr var(--side,520px)}
 #grip{position:fixed;width:9px;margin-left:-4px;cursor:col-resize;z-index:6;touch-action:none}#grip:hover,#grip.on{background:rgba(90,160,255,.45)}
@@ -34,7 +34,7 @@ ul{list-style:none;margin:0;padding:0}li.c{display:flex;gap:6px;align-items:base
 .k-zone .s{fill:none;stroke:var(--zone);stroke-width:.05}.k-platform .s{fill:var(--plat)}.k-crate .s{fill:var(--crate);stroke:var(--cratel);stroke-width:.03}
 .k-decor .s{fill:#063a4a;fill-opacity:.8;stroke:#2fd6f7;stroke-width:.035}.k-decor.sel .s{stroke:var(--accent);stroke-width:.06}.it.k-decor text{font-size:.1px;fill:#d9f8ff;text-anchor:middle;font-weight:700;pointer-events:none}.k-decor .stem{stroke:#19c3e6;stroke-width:.025;opacity:.8}.k-decor .foot{fill:#19c3e6}.k-decor .smoke{fill:#9aa4ad;fill-opacity:.55;stroke:#6d7780}.k-decor .blink{fill:#ffd23c;fill-opacity:.9;stroke:#b98a00}
 .m3 .gate rect{fill-opacity:.1;stroke-opacity:.9}.m3 .gate circle{display:none}.gate{cursor:move}.gate.sel rect{stroke:var(--accent);stroke-width:.07;stroke-opacity:1}.gate rect{fill:#e5484d;fill-opacity:.6;stroke:#ffb0b0;stroke-width:.04}.gate circle{fill:#7a1418;stroke:#ffb0b0;stroke-width:.03}
-.k-spawn .s{fill:var(--spawn)}.k-base .s{fill:var(--base)}.k-player .s{fill:var(--player)}.k-hero .s{fill:var(--hero)}
+.k-spawn .s{fill:var(--spawn)}.k-base .s{fill:var(--base)}.k-player .s{fill:var(--player)}.k-hero .s{fill:var(--hero)}.k-tway .s{fill:var(--tway)}.tw{fill:none;stroke:var(--tway);stroke-width:.07;stroke-dasharray:.18 .12;pointer-events:none}
 .it text{font-size:.3px;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none;font-weight:700}
 .it.chg .s{stroke:var(--chg);stroke-width:.07}.it.sel .ring{stroke:var(--accent)}
 .ring{fill:none;stroke:transparent;stroke-width:.06;stroke-dasharray:.12 .08}
@@ -104,7 +104,7 @@ ul{list-style:none;margin:0;padding:0}li.c{display:flex;gap:6px;align-items:base
  <h2>Show</h2><div id="layers"></div>
  <h2>Legend</h2><div class="lg">
   <i style="background:var(--plat)"></i><span>Platform (movable)</span><i style="border:2px solid var(--zone)"></i><span>Build zone (movable)</span>
-  <i style="background:var(--crate)"></i><span>Hidden crate (movable)</span><i style="background:#0bd"></i><span>Hologram sign, smoke or blinking light (movable)</span><i style="background:var(--player)"></i><span>Player start (movable)</span><i style="background:var(--hero)"></i><span>Hero start (movable)</span>
+  <i style="background:var(--crate)"></i><span>Hidden crate (movable)</span><i style="background:#0bd"></i><span>Hologram sign, smoke or blinking light (movable)</span><i style="background:var(--player)"></i><span>Player start (movable)</span><i style="background:var(--hero)"></i><span>Hero start (movable)</span><i style="background:var(--tway)"></i><span>Way of an evacuation transport (movable points, E = end)</span>
   <i style="background:var(--route);border:1px solid var(--roadl);border-radius:50%"></i><span>Route point with links (movable)</span><i style="background:var(--road)"></i><span>Road tile (locked)</span><i style="background:var(--spawn)"></i><span>Spawn point (locked)</span>
   <i style="background:var(--base)"></i><span>Base (locked)</span><i style="background:rgb(255,140,0)"></i><span>Road area: where ground enemies can be</span><i style="background:rgb(170,90,255)"></i><span>Hero area: where your hero units can walk</span><i style="background:rgb(0,185,255)"></i><span>Air area: where flying units can fly (80 cm up, drawn on the ground)</span><i style="background:var(--scen)"></i><span>Scenery: the game's own 3D models in their average colours (locked)</span></div>
  <h2>How to use</h2><div class="note">Drag objects, then press <b>Save changes file</b>. Build the game file with<br><code>python3 build.py &lt;saved file&gt;</code><br>from this folder. Roads, spawn points, the base and scenery cannot be moved here. Grid lines are 1 m apart. <b>View:</b> rotate with the &#x27F2; &#x27F3; buttons, the Q and E keys, or by dragging with the right mouse button; <b>Flat map</b> looks straight down. Your changes are also remembered in this browser.</div>
@@ -117,7 +117,7 @@ const LEVELS=IG2DATA.levels;
 const ENEMIES=IG2DATA.enemies;
 // names from a changes file or from the browser's storage are not trusted: escaped wherever they go into the page as HTML
 const esc=s=>String(s).replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');
-const KIND={platform:['Platform',1],zone:['Build zone',1],crate:['Hidden crate',1],player:['Player start',1],hero:['Hero start',1],road:['Road tile',0],spawn:['Spawn point',0],base:['Base',0],node:['Route point',1],decor:['Sign, smoke or light',1]};
+const KIND={platform:['Platform',1],zone:['Build zone',1],crate:['Hidden crate',1],player:['Player start',1],hero:['Hero start',1],tway:['Transport way point',1],road:['Road tile',0],spawn:['Spawn point',0],base:['Base',0],node:['Route point',1],decor:['Sign, smoke or light',1]};
 const LAYERS=[['back','Far backdrop'],['scen','Scenery'],['floor','Floor image'],['fpat','Floor patterns'],['fsh','Floor shadows'],['road','Roads'],['route','Route points'],['zone','Build zones'],['platform','Platforms'],['crate','Hidden crates'],['decor','Signs, smoke and lights'],['chgl','Change lines'],['aroad','Road area'],['ahero','Hero area'],['aair','Air area']];
 const OFF=new Set(['back','aroad','ahero','aair']),AREA={aroad:['road',[255,140,0,150]],ahero:['hero',[170,90,255,115]],aair:['air',[0,185,255,100]]},aimg={};
 const abits={};function areaBits(l,nm){const id=l+nm;if(abits[id])return abits[id];const a=LEVELS[l].areas[nm],bin=atob(a.b),u=new Uint8Array(a.w*a.d);for(let i=0;i<u.length;i++)u[i]=bin.charCodeAt(i>>3)>>(i&7)&1;return abits[id]=u}
@@ -148,7 +148,7 @@ const cur=(l,id)=>mods[l]&&mods[l][id]?mods[l][id].slice():null;
 function put(l,id,p){const it=item(l,id);p=p.map(r3);if(same(p,orig(it))){if(mods[l]){delete mods[l][id];if(!Object.keys(mods[l]).length)delete mods[l]}}else{(mods[l]=mods[l]||{})[id]=p}}
 function setMany(l,list,noUndo){if(!noUndo)undo.push(list.map(([id])=>({l,id,prev:cur(l,id)})));for(const [id,p] of list)put(l,id,p);persist();render()}
 function setPos(l,id,p,noUndo){setMany(l,[[id,p]],noUndo)}
-const hidden=it=>hide[it.kind=='node'?'route':it.kind];
+const hidden=it=>hide[it.kind=='node'||it.kind=='tway'?'route':it.kind];
 function nodes(l){const L=LEVELS[l];if(!L.nb){L.nb=[];for(const i of L.items)if(i.kind=='node')L.nb[i.ni]=i}return L.nb}
 const TILT=50*Math.PI/180;let UP='';
 // painting areas: amods[level][area name]={cell index: 1 open | 0 closed}, only cells that differ from the game
@@ -295,6 +295,7 @@ function shape(it){switch(it.kind){
  case 'platform':return '<rect class="s" x="-.2" y="-.2" width=".4" height=".4" rx=".06"/>';
  case 'crate':return '<path class="s" d="M0-.2l.2.2-.2.2-.2-.2z"/>';
  case 'player':return '<path class="s" d="M0-.28l.25.5h-.5z"/>';
+ case 'tway':return '<circle class="s" r=".17"/><text '+UP+' style="font-size:.22px">'+(it.pi==99?'E':it.pi)+'</text>';
  case 'hero':return '<path class="s" d="M0-.3l.09.18.2.03-.145.14.035.2L0 .155l-.18.095.035-.2L-.29-.09l.2-.03z"/>';
  case 'spawn':return '<circle class="s" r=".36"/><text '+UP+'>'+it.n+'</text>';
  case 'base':return '<circle class="s" r=".4"/><text '+UP+'>B</text>';
@@ -318,8 +319,9 @@ function render(){syncCopies(lv);palette();gateUI();floorUI();const L=LEVELS[lv]
  if(!hide.route){const ar=autoRoute(lv);for(const [p,q] of ar.links)o.push(`<line class="link" x1="${p[0]}" y1="${-p[2]}" x2="${q[0]}" y2="${-q[2]}"/>`);for(const p of ar.add)o.push(`<circle class="anode" cx="${p[0]}" cy="${-p[2]}" r=".035"/>`)}
  const m=mods[lv]||{};
  if(!hide.chgl)for(const id in m){const it=item(lv,id);if(!it||hidden(it))continue;const p=m[id];o.push(`<line class="gline" x1="${it.x}" y1="${-it.z}" x2="${p[0]}" y2="${-p[2]}"/>`+(it.kind=='node'?'':`<rect class="ghost" x="${it.x-.2}" y="${-it.z-.2}" width=".4" height=".4"/>`))}
- for(const k of ['zone','base','spawn','node','platform','crate','player','hero','decor'])for(const it of L.items){if(it.kind!=k||hidden(it)||(k=='node'&&autoRoute(lv).del.has(it.ni)))continue;const p=pos(lv,it),mv=KIND[k][1];
+ for(const k of ['zone','base','spawn','node','platform','crate','player','hero','tway','decor'])for(const it of L.items){if(it.kind!=k||hidden(it)||(k=='node'&&autoRoute(lv).del.has(it.ni)))continue;const p=pos(lv,it),mv=KIND[k][1];
   o.push(`<g class="it k-${k}${mv?' mov':''}${m[it.id]&&!hide.chgl?' chg':''}${sel==it.id||group.has(it.id)?' sel':''}" data-id="${it.id}" transform="translate(${p[0]} ${-p[2]})"><title>${label(lv,it)} (${p[0]}, ${p[2]})${mv?'':', locked'}</title>${shape(it)}${k=='node'?'':'<circle class="ring" r=".46"/>'}</g>`)}
+ if(!hide.route){const tw={};for(const it of L.items)if(it.kind=='tway')(tw[it.w]=tw[it.w]||[]).push(it);for(const w in tw)o.push(`<polyline class="tw" points="${tw[w].sort((a,b)=>a.pi-b.pi).map(it=>{const p=pos(lv,it);return p[0]+','+(-p[2])}).join(' ')}"/>`)}
  for(const it of L.items)if(it.kind=='spawn'||it.kind=='base')o.push(`<g transform="translate(${it.x} ${-it.z})"><text class="lbl" ${UP} y="-.55">${it.kind=='base'?'Base':'Spawn '+it.n}</text></g>`);
 // added gates last, so that they lie on top of the route points and can be clicked
  if(gsel!=null&&!(gmods[lv]||[])[gsel])gsel=null;(gmods[lv]||[]).forEach((g,i)=>o.push(`<g class="gate${gsel===i?' sel':''}" data-i="${i}" transform="translate(${g.x} ${-g.z}) rotate(${gang(g)})"><title>Gate (added) at ${g.x}, ${g.z}</title><rect x="-.825" y="-.235" width="1.65" height=".47" rx=".06"/><circle cx="-.69" r=".13"/><circle cx=".69" r=".13"/></g>`));
@@ -594,6 +596,20 @@ function floorUI(){const box=$('fmat'),F=floors[lv];if(F&&F.ready&&fsel>=0&&!F.l
 function actBox(l,road){const G=ginfo(l);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const k of [...(road||roadNow(l).keys()),...G.pcells]){const [x,z]=un(k);if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}return a>b?null:{x0:a,x1:b,z0:c,z1:d,cx:(a+b)/2,cz:(c+d)/2}}
 // a moved player start is turned so the player looks at that middle (asked by the user). turn = degrees to turn from how the game has it
 function lookTurn(l,it,to){const B=actBox(l);if(!B||it.yaw===undefined)return 0;const dx=B.cx-to[0],dz=B.cz-to[2];if(Math.hypot(dx,dz)<.5)return 0;let t=Math.round(Math.atan2(dx,dz)*180/Math.PI-it.yaw);t=((t+180)%360+360)%360-180;return t}
+// evacuation levels (9, 18, 27): every transport drives along its own row of points (kind 'tway'), which the game has on its own road.
+// With a new road the transports stood beside the road and did not move (seen by the user). layWays puts every way on the road of now:
+// along the shortest way from a spawn point to the base, starting a few cells after the spawn point as the game does, the points
+// evenly spread, and the last point on the base platform. Returns how many ways were laid
+function layWays(l){const L=LEVELS[l],G=ginfo(l),M=roadNow(l),ways={};for(const i of L.items)if(i.kind=='tway')(ways[i.w]=ways[i.w]||[]).push(i);const ids=Object.keys(ways).sort((a,b)=>a-b);if(!ids.length)return 0;
+ const fin=new Map(),db=new Map(),q=[];for(const [k,m] of M){const [x,z]=un(k);for(let j=0;j<4;j++)if(m>>j&1&&G.pcells.has(ck(x+GD[j][0],z+GD[j][1]))&&!fin.has(k)){fin.set(k,[x+GD[j][0],z+GD[j][1]]);db.set(k,0);q.push(k)}}
+ const nbs=k=>{const r=[],m=M.get(k),[x,z]=un(k);for(let j=0;j<4;j++)if(m>>j&1){const n=ck(x+GD[j][0],z+GD[j][1]);if(M.has(n))r.push(n)}return r};
+ for(let i=0;i<q.length;i++)for(const n of nbs(q[i]))if(!db.has(n)){db.set(n,db.get(q[i])+1);q.push(n)}
+ const starts=G.stubs.filter(s=>s).map(s=>ck(...s.c)).filter(k=>db.has(k));if(!starts.length)return 0;let done=0;
+ ids.forEach((w,wi)=>{const pts=ways[w].sort((a,b)=>a.pi-b.pi),path=[starts[wi%starts.length]];for(let k=path[0];db.get(k)>0;){const c=nbs(k).filter(n=>db.get(n)==db.get(k)-1);k=c[wi%c.length];path.push(k)}
+  const P=path.slice(Math.max(0,Math.min(path.length-2,3+2*Math.floor(wi/starts.length)))).map(un),n=pts.length-1;
+  for(let i=0;i<n;i++){const t=n>1?i/(n-1)*(P.length-1):0,a=Math.floor(t),b=Math.min(P.length-1,a+1),f=t-a;put(l,pts[i].id,[r3(P[a][0]+(P[b][0]-P[a][0])*f),pts[i].y,r3(P[a][1]+(P[b][1]-P[a][1])*f)])}
+  const F=fin.get(path[path.length-1]);put(l,pts[n].id,[F[0],pts[n].y,F[1]]);done++});
+ return done}
 function changes(){const out={format:1,game:'IronGuard2 811',name:$('name').value.trim()||'my_map_edit',changes:[],levels:{}};const lev=l=>out.levels[l]=out.levels[l]||{};for(const l in LEVELS)if(fixed(l))Object.assign(lev(l),{randomPlatforms:false,managerId:LEVELS[l].pm});
  for(const l of Object.keys(mods).map(Number).sort((a,b)=>a-b))for(const id in mods[l]){const i=item(l,id);if(!i)continue;const c={level:l,id:i.id,kind:i.kind,name:label(l,i),path:i.path,from:orig(i),to:mods[l][id]};if(i.kind=='player'){const t=lookTurn(l,i,c.to);if(t)c.turn=t}if(i.kind=='node'){const ar=autoRoute(l);if(ar.del.has(i.ni)||ar.mv.has(i.ni))continue;c.ni=i.ni;delete c.path;lev(l).route=LEVELS[l].rf}out.changes.push(c)}
  for(const l of Object.keys(smods).map(Number).sort((a,b)=>a-b))for(const tid in smods[l]){const m=smods[l][tid],to=m.f.map((v,i)=>r3(v+m.d[i]));out.changes.push(m.src?{level:l,kind:'tile',src:m.src,name:m.n,from:m.f,to,rot:m.rot||0}:Object.assign({level:l,id:+tid,kind:'scenery',name:m.n,from:m.f,to},m.a?{turn:m.a}:{}))}
@@ -1143,6 +1159,7 @@ function restoreAll(l,j){const v=JSON.parse(j);[mods,smods,sdel,amods,fmods,wmod
 function makeLevel(l,des,rnd){const G=ginfo(l),S=gscen(l),out=[];undo.push([{l,all:snapAll(l)}]);let road=new Set(G.tiles.keys());
  if(des.roads){const P=applyRoad(l,des.roads),n=P.keep+P.move.length+P.add.length,nadd=P.add.length;RV++;road=new Set(G.fixed);[...des.roads,...(des.roads.loops||[]),...(des.roads.spurs||[])].forEach(p=>p.forEach(c=>road.add(ck(...c))));const nl=(des.roads.loops||[]).length+(des.roads.spurs||[]).length;out.push(`a road of ${n} tiles`+(nadd?` (${nadd} of them added copies)`:'')+(nl?` with ${nl} side road${nl>1?'s':''}`:''));if(P.gates)out.push(`${P.gates} gate${P.gates>1?'s':''} placed`+(P.weak?` (${P.weak} where closing it changes little)`:''));if(P.gone)out.push(`NOTE: ${P.gone} gate${P.gone>1?'s':''} removed, no place was found where the base stays reachable`);if(des.roads.dead)out.push(`NOTE: ${des.roads.dead} road tile${des.roads.dead>1?'s are':' is'} never on the shortest way`)}
  if(des.roads&&S){const sd=sdel[l]=sdel[l]||{};for(const p of S.peb)delete sd[p.u[0]]}
+ if(des.roads){const nw=layWays(l);if(nw)out.push(nw+' transport way'+(nw>1?'s':'')+' laid on the new road')}
  // the hero start goes to a free cell near the middle of the action and the player start to its edge, looking in (asked by the user:
  // in a random level the hero stood closed in at its old spot and could not move). Nothing else is put on the hero's cell
  const heroIt=LEVELS[l].items.find(i=>i.kind=='hero'),plIt=LEVELS[l].items.find(i=>i.kind=='player'),AB=actBox(l,road),[bx0,bx1,bz0,bz1]=G.b;

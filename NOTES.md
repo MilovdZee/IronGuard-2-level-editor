@@ -1295,3 +1295,27 @@ while others come in.
   comes in at the later of the game's own last enemy and 10 s before the timer: 480, 591, 926 s (checked in the
   browser, two numbers each). The Waves tab shows the timer behind the level type.
 
+## Evacuation levels: the ways of the transports (2027-01-03)
+
+- The user: "In evacuation levels the evacuation vehicles don't move and are not always placed on a road. I think
+  they have a dedicated route that needs to match the roads. See level 9".
+- Found in the level files of 9, 18 and 27 (type Evacuation in the balance file): objects
+  `_Gameplay/Pathfinding/TransportGameplay_N` (scripts `TransportUnitMovement`, `TransportHealth`, `CustomAIPath`,
+  `Seeker`, `RVOController`), 3, 2 and 1 of them. `TransportUnitMovement` holds a list of transforms:
+  `_Gameplay/Pathfinding/TransportWays/Way_N/Point_1 ... Point_9, Point_Final` (level 18: 8 points plus Final).
+  In the game every point lies on the road, the first a few cells after a spawn point, and Final on the base
+  platform. The editor never moved them, so with a new road they lay beside it.
+  Taken by Claude: the transport starts at Point_1 and drives from point to point with the game's path finder;
+  on which map it finds its way (the road area?) is not known.
+- Data: `tools/extract.py` exports the points as kind `tway` with `w` (way) and `pi` (place in the row, 99 = Final);
+  `tools/mkdata.py` keeps `path`, `w`, `pi`. Setup step `items,data` again for those who set up earlier.
+- Editor: the points are drawn (teal, numbered, E = end, a dashed line per way), shown and hidden with Route
+  points, movable like any item and saved in the changes file; the build moves them with its general move.
+- Random level and AI design (whenever a road is made): `layWays` lays every way along the shortest way from a
+  spawn point to the base over the new road (ways take the spawn points in turn), starting 3 cells after the
+  spawn point, the points evenly spread, Final on the base platform cell behind the entrance.
+- NOT done: when road tiles are changed by hand the ways do not follow; drag the points. Gates are not looked at.
+- Level 9, 6 numbers: 0 of 27 road points off the road, 3 of 3 ends on the base (the game's own: the same);
+  save and open gives the same; dry-run build of one such level passes (29 points moved). Levels 18 and 27 not
+  tried. NOT tried in the game: whether the transports now stand on the road and drive.
+
