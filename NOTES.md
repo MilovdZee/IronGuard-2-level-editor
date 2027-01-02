@@ -1233,3 +1233,26 @@ while others come in.
   2 of 8 over before (1.62), 0 of 8 now. Browser only. Levels with 3 or 4 spawn points (9, 14, 19, 24, 25) not
   tried; the AI design path and roads laid by hand are not checked.
 
+## Every part of the road must be walked: loops with two equal halves (2027-01-02)
+
+- The user (the picture did not reach Claude): "Loops like this are not allowed. Without a blocker half of the
+  loop roads are never used. So make sure every part of the road can actually be used".
+- Found: `roadUse` counts a cell when it lies on A shortest way. The side road that turns a junction into a
+  crossing makes a loop; when its two halves are equally long both counted as used, but the game walks only one.
+  Levels 13, 14 and 17: 2 or 3 such cells in every road tried.
+- Now `genRoad` uses `roadSure`: a cell counts only when the walk passes it whichever of two equal ways is taken,
+  for some choice of closed gates. So a loop stays only when a gate makes its other half the only shortest way.
+  `roadUse` itself is unchanged (still used outside `genRoad`).
+- Crossing: in a gate level a road without a crossing is accepted only after 700 tries (`GXA`, was 250) and a
+  road with one wins the pick. Unused road now weighs more than keeping the crossing in the fallback road, so
+  the earlier wish "a crossing stays" gives way when nothing else is found (Claude's choice; seen once in 6 on
+  level 13). A level with a crossing, T pieces, no gates and two or more spawn points would get its crossing from
+  two roads that cross (`crossX`); no such level was tried.
+- Also corrected: the equal-ways rule of the same day gave very short roads in levels without gates (level 3: 9
+  tiles instead of 33), because it was given up only after the length rule. It is now given up after 120 tries
+  there, so in such levels some roads are over the 1.5 limit again (level 1: 1 of 4, level 19: 2 of 4).
+- Checked with `roadSure`, "As long as now": level 13 (6 numbers) 0 unused, crossing in 5; level 14 (4) and
+  level 17 (4): 0 unused, crossing in all, all gates useful, ways within 1.5; levels 19, 1, 3 (4 each): 0 unused,
+  full length. About 2 s per road in gate levels. Browser only; how the game really chooses between two equal
+  ways is not known.
+

@@ -51,6 +51,7 @@ What a random level keeps to:
 - street lights stay with the road: beside it, on straight pieces first, spread evenly, and never on the road itself
 - an object that carries a sign is never taken away; it always gets a place
 - in a level with gates, of the roads that fit, one that covers more of the level is preferred
+- every part of the road is walked: a loop only stays when a gate can send enemies over its other half
 - with more than one spawn point the ways to the base are about equally long: the longest is at most one and a half
   times the shortest, measured with half of the gates closed
 - the hero starts on free ground near the middle of the road, with a way out, and the player starts at the edge of
