@@ -707,8 +707,8 @@ function gatePlan(l,M,n,rnd){const G=ginfo(l),starts=G.stubs.map(s=>ck(...s.c)),
  const sum=a=>a.reduce((x,y)=>x+y,0),d0=sum(dist(new Set())),out=[];
  for(const useful of [1,0])while(out.length<n){const cur=new Set(out.map(o=>o.k)),dc=sum(dist(cur));let best=null;
   for(const k of cand){if(cur.has(k))continue;const [x,z]=un(k);if(out.some(o=>{const [a,b]=un(o.k);return Math.abs(a-x)+Math.abs(b-z)<2}))continue;
-   const all=dist(new Set([...cur,k]));if(all.some(d=>d>=1e9))continue;const gain=sum(dist(new Set([k])))-d0+sum(all)-dc;if(useful&&gain<=0)continue;const sc=Math.min(gain,6)+rnd()*4;if(!best||sc>best.sc)best={k,sc}}
-  if(!best)break;out.push({k:best.k,mask:M.get(best.k),useful})}
+   const all=dist(new Set([...cur,k]));if(all.some(d=>d>=1e9))continue;const gain=sum(dist(new Set([k])))-d0+sum(all)-dc;if(useful&&gain<=0)continue;const sc=Math.min(gain,40)+rnd()*4;if(!best||sc>best.sc)best={k,sc,gain}}   // the gate whose closing gives the longest way round is preferred
+  if(!best)break;out.push({k:best.k,mask:M.get(best.k),useful,gain:best.gain})}
  return out}
 // which connected base entrances are really walked to (asked by the user: enemies always take the shortest way, so every entrance in
 // use must be the end of one). An entrance counts when, for some spawn point and some choice of open and closed gates, it is the one
@@ -730,7 +730,7 @@ function genRoad(l,rnd,len,nent){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,e
  // Without gates every spawn point has one shortest way, so no more entrances than spawn points can be in use
  const nG0=gateUnits(l).length,ET=Math.max(0,Math.min(nent||0,G.entries.length,nG0?99:G.stubs.length));genRoad.cap=nG0?G.entries.length:Math.min(G.entries.length,G.stubs.length);
  const okCell=(c,k)=>c[0]>=x0&&c[0]<=x1&&c[1]>=z0&&c[1]<=z1&&!hard.has(k)&&(stubK.has(k)||entK.has(k)||!(S&&S.block.has(k)));
- genRoad.why='';genRoad.short=false;let best=null,bestF=0,bestOk=false,tries=0;const nG=hasT?gateUnits(l).length:0,T0=Date.now();for(let att=0;att<(nG?1500:300);att++){if(best&&att>300&&Date.now()-T0>4000)break;let pend=null,nx=0;const used=new Map(),paths=[],reached=new Set(),K=att<200||len>2?[.6,2.5,5,5,6][len]||2.5:.3,W=new Map();let fail=false;
+ genRoad.why='';genRoad.short=false;let best=null,bestF=0,bestOk=false,tries=0,pick=null,npick=0;const nG=hasT?gateUnits(l).length:0,T0=Date.now();for(let att=0;att<(nG?1500:300);att++){if(best&&att>300&&Date.now()-T0>4000)break;let pend=null,nx=0;const used=new Map(),paths=[],reached=new Set(),K=att<200||len>2?[.6,2.5,5,5,6][len]||2.5:.3,W=new Map();let fail=false;
   const joinable=(k,j)=>{const u=used.get(k);if(!(u.axis>=0&&(j&1)!=u.axis))return false;if(hasT)return true;if(!xmode||entK.has(k)||stubK.has(k))return false;const c=un(k),o=[c[0]+GD[j][0],c[1]+GD[j][1]],ok=ck(...o);return okCell(o,ok)&&!used.has(ok)&&!entK.has(ok)};
   // in xmode the roads are laid in a chance order: the road the others run into has to lie between them
   const order=G.stubs.map((_,i)=>i);if(xmode)for(let i=order.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
@@ -788,24 +788,38 @@ function genRoad(l,rnd,len,nent){const G=ginfo(l),S=gscen(l),[x0,x1,z0,z1]=G.b,e
        const R3=roadMasks(l,paths);if(!R3.errs.length&&[...R3.M.values()].includes(15)&&roadPlan(l,R3.M).fits){xok=true;
         lp.forEach((c,i)=>{const k=ck(...c);if(!i||i==lp.length-1){used.get(k).axis=-1;return}const a=lp[i-1],b=lp[i+1];used.set(k,{p:-1,axis:a[1]==b[1]&&a[0]!=b[0]?0:a[0]==b[0]&&a[1]!=b[1]?1:-1})});break}paths.spurs.pop()}}}
     if(nG){const loops=paths.loops=[];
-     for(let li=0;li<nG+1;li++)for(let t=0;t<40;t++){const ks=[...used.keys()].filter(k=>used.get(k).axis>=0&&!entK.has(k)&&!stubK.has(k)&&!hard.has(k));if(!ks.length)break;
+     for(let li=0;li<nG+1;li++)for(let t=0,tt=0;t<90&&tt<40;t++){const ks=[...used.keys()].filter(k=>used.get(k).axis>=0&&!entK.has(k)&&!stubK.has(k)&&!hard.has(k));if(!ks.length)break;
       const ak=ks[Math.floor(rnd()*ks.length)],A=un(ak),j0=[0,1,2,3].filter(j=>(j&1)!=used.get(ak).axis)[rnd()<.5?0:1],c1=[A[0]+GD[j0][0],A[1]+GD[j0][1]],k1=ck(...c1);
       const free=(c,k)=>okCell(c,k)&&!used.has(k)&&!entK.has(k)&&!stubK.has(k);if(!free(c1,k1))continue;
       const wl=(c,k)=>{if(!W.has(k))W.set(k,1+rnd()*K);let n=0;for(const d of GD){const q=ck(c[0]+d[0],c[1]+d[1]);if(used.has(q)||hard.has(q))n++}return W.get(k)+4*n};
-      const D=new Map([[k1,{c:c1,k:k1,d:0,n:1,p:null}]]),done=new Set();let hit=null;
+      // long loops (asked by the user): the side road first runs away from the road to a point some cells out, and only from there looks
+      // for the way back to a road. How far out follows from the room that is left, shared over the side roads still to make; when
+      // that finds nothing the distance shrinks, and the last tries take the nearest way back as before
+      const TL=Math.max(2,Math.min(7,Math.floor(((P.lim-used.size)/(nG+1-li)-2)/2))),tg=tt<28?Math.max(2,TL-Math.floor(tt/7)):0,own=new Set(),pre=[];let s0={c:c1,k:k1};tt++;
+      if(tg){const D1=new Map([[k1,{c:c1,k:k1,d:0,n:1,p:null}]]),dn=new Set(),far=[];
+       for(;;){let b=null;for(const v of D1.values())if(!dn.has(v.k)&&(!b||v.d<b.d))b=v;if(!b)break;dn.add(b.k);if(b.n>=tg){far.push(b);continue}
+        for(let j=0;j<4;j++){const c=[b.c[0]+GD[j][0],b.c[1]+GD[j][1]],k=ck(...c);if(dn.has(k)||!free(c,k))continue;const d=b.d+wl(c,k),o=D1.get(k);if(!o||d<o.d)D1.set(k,{c,k,d,n:b.n+1,p:b})}}
+       if(!far.length){let mx=0;for(const v of D1.values())if(v.n>mx)mx=v.n;if(mx>=2)for(const v of D1.values())if(v.n==mx)far.push(v)}   // little room: as far out as it goes
+       if(!far.length)continue;const wp=far[Math.floor(rnd()*far.length)];for(let v=wp.p;v;v=v.p){pre.push(v.c);own.add(v.k)}s0=wp}
+      const D=new Map([[s0.k,{c:s0.c,k:s0.k,d:0,n:pre.length+1,p:null}]]),done=new Set();let hit=null;
       while(!hit){let b=null;for(const v of D.values())if(!done.has(v.k)&&(!b||v.d<b.d))b=v;if(!b)break;done.add(b.k);if(b.goal){hit=b;break}
        for(let j=0;j<4;j++){const c=[b.c[0]+GD[j][0],b.c[1]+GD[j][1]],k=ck(...c);if(done.has(k))continue;let g=false;
-        if(used.has(k)){const u=used.get(k);if(k==ak||b.n<3||u.axis<0||(j&1)==u.axis||entK.has(k)||stubK.has(k)||hard.has(k)||Math.abs(c[0]-A[0])+Math.abs(c[1]-A[1])<3)continue;g=true}else if(!free(c,k))continue;
-        const d=b.d+(g?0:wl(c,k)),o=D.get(k);if(!o||d<o.d)D.set(k,{c,k,d,n:b.n+1,p:b,goal:g})}}
-      if(!hit)continue;const lp=[];for(let v=hit;v;v=v.p)lp.push(v.c);lp.push(A);lp.reverse();
+        if(used.has(k)){const u=used.get(k);if(k==ak||b.n<3||u.axis<0||(j&1)==u.axis||entK.has(k)||stubK.has(k)||hard.has(k)||Math.abs(c[0]-A[0])+Math.abs(c[1]-A[1])<3)continue;g=true}else if(!free(c,k)||own.has(k))continue;
+        let no=0;if(own.size)for(const q of GD)if(own.has(ck(c[0]+q[0],c[1]+q[1])))no++;
+        const d=b.d+(g?0:wl(c,k)+3*no),o=D.get(k);if(!o||d<o.d)D.set(k,{c,k,d,n:b.n+1,p:b,goal:g})}}
+      if(!hit)continue;const lp=[];for(let v=hit;v;v=v.p)lp.push(v.c);lp.push(...pre);lp.push(A);lp.reverse();
       lp.forEach((c,i)=>{const k=ck(...c);if(!i||i==lp.length-1){used.get(k).axis=-1;return}const a=lp[i-1],b=lp[i+1];used.set(k,{p:-1,axis:a[1]==b[1]&&a[0]!=b[0]?0:a[0]==b[0]&&a[1]!=b[1]?1:-1})});loops.push(lp);break}
      // a side road that is never on the shortest way, whatever gates are closed, is of no use: it is taken out and the gates are planned again
      for(;;){const R=roadMasks(l,paths);if(!R.errs.length&&roadPlan(l,R.M).fits){paths.gates=gatePlan(l,R.M,nG,rnd);const use=roadUse(l,R.M,paths.gates),dead=loops.findIndex(lp=>!lp.slice(1,-1).some(c=>use.has(ck(...c))));
        if(dead>=0){loops.splice(dead,1);continue}{const sk=new Set();(paths.spurs||[]).forEach(p=>p.forEach(c=>sk.add(ck(...c))));paths.dead=[...R.M.keys()].filter(k=>!use.has(k)&&!sk.has(k)).length}break}if(!loops.length){paths.gates=[];paths.dead=0;break}loops.pop()}}
     // a level that has a crossing keeps one (asked by the user). With T pieces at hand: the free side of a junction gets a side
     // road that runs into the side of another straight piece of road, which turns the junction into a crossing. It is laid before the gates and their side roads are planned
-    const ng=nG?paths.gates.filter(g=>g.useful).length:0;const nd=nG?paths.dead||0:0;{const U=entUse(l,roadMasks(l,paths).M,paths.gates);paths.ne=U.used;paths.idle=U.idle}const eok=(!ET||paths.ne==ET)&&!paths.idle;if(ok&&ng==nG&&!nd&&(xok||att>=250)&&(eok||att>=280))return paths;const sc=ng*100+(nG?paths.gates.length*10:0)+(ok?5:0)+(xok?1000:0)+f-nd*3+(ET?500-200*Math.abs(paths.ne-ET):0)-300*paths.idle;if(sc>bestF){bestF=sc;best=paths;bestOk=ok}if(nG&&ok&&++tries>=700)break}}}}
- genRoad.short=!!best&&!bestOk;return best}
+    const ng=nG?paths.gates.filter(g=>g.useful).length:0;const nd=nG?paths.dead||0:0;{const U=entUse(l,roadMasks(l,paths).M,paths.gates);paths.ne=U.used;paths.idle=U.idle}const eok=(!ET||paths.ne==ET)&&!paths.idle;if(ok&&ng==nG&&!nd&&(xok||att>=250)&&(eok||att>=280)){if(!nG)return paths;
+      // long loops for the gates (asked by the user): of the first six good roads, or what is found in a second and a half, the one
+      // where closing the gates makes the way longest is taken
+      paths.gs=paths.gates.reduce((a,g)=>a+Math.min(g.gain||0,30),0);if(!pick||paths.gs>pick.gs)pick=paths;if(++npick>=6||Date.now()-T0>1500)return pick;continue}
+     if(pick&&Date.now()-T0>1500)return pick;const sc=ng*100+(nG?paths.gates.length*10:0)+(ok?5:0)+(xok?1000:0)+f-nd*3+(ET?500-200*Math.abs(paths.ne-ET):0)-300*paths.idle;if(sc>bestF){bestF=sc;best=paths;bestOk=ok}if(nG&&ok&&++tries>=700)break}}}}
+ if(pick)return pick;genRoad.short=!!best&&!bestOk;return best}
 // the road cells that lie on a shortest way from a spawn point to the base, for some choice of open and closed gates
 // (enemies are taken to walk the shortest open way). A cell that is never in this set is road that is never used.
 function roadUse(l,M,gates){const G=ginfo(l),starts=G.stubs.map(s=>ck(...s.c)).filter(k=>M.has(k)),gk=gates.map(g=>g.k),use=new Set();

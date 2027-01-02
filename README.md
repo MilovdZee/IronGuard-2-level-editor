@@ -42,6 +42,8 @@ What a random level keeps to:
   entrance a road leads to is one enemies really walk to
 - levels with gates keep their gates, every gate can really block something, and no road is left that enemies
   would never use
+- in a level with gates the side roads are made long where there is room, so a closed gate sends enemies a long
+  way round
 - at least half of the build zones lie along the road, and none right next to a spawn point
 - every stone the player has to blast lies under a build zone next to the road, never under a platform; no other stone gets a build zone
 - every base gets a road, also in a level with two or three bases

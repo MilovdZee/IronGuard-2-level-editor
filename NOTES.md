@@ -1042,3 +1042,22 @@ while others come in.
   (`move-tab.jpg`, `create-tab.jpg`, `waves-tab.jpg`) so no cache can hand out the old ones. When a screenshot
   is replaced again, give it a new name too.
 
+## Long loops for the gates (2027-01-02)
+
+- Asked by the user: "When there are blockers in a level try to make long loops for the blockers", example level 12.
+- Before: a side road took the nearest way from a straight road cell to another road cell, so loops were short
+  (level 12: 3 to 8 cells mostly) and a closed gate cost enemies only a few cells.
+- Now, in `genRoad`: (1) a side road first runs out to a point some cells away (2 to 7, from the room that is left,
+  shared over the side roads still to make; when there is less room, as far as it goes) and only from there looks
+  for the way back; the last tries take the nearest way as before. (2) `gatePlan` prefers the stretch where closing
+  the gate makes the way longest (gain counted up to 40, was 6) and keeps that `gain` per gate. (3) Of the first six
+  good roads, or what is found in 1.5 s, the one with the largest sum of gains is used (`pick`).
+- The same number now gives another road than before in levels with gates. Levels without gates are not changed.
+- Checked in the browser on level 12 only, 8 numbers, old against new: longest way round for one closed gate on
+  average 4.5 -> 12 cells, with all gates closed 10 -> 19 cells; all 3 gates placed and of use in all 8; it fits
+  in all 8; making a road takes 0.1 to 0.3 s. One full Randomize (number 5) ran. NOT tried in the game.
+- Seen in passing, NOT changed: in level 12 the game's own road is counted as 5 m from spawn point to base (the
+  short way, as if the gates were open), so the road-length rule for waves gives a random level 12 far more
+  enemies than the game (732 against 332 in the one run). Whether the game's gates start closed is not known.
+  Open question to the user.
+
