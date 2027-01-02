@@ -1118,9 +1118,10 @@ function makeLevel(l,des,rnd){const G=ginfo(l),S=gscen(l),out=[];undo.push([{l,a
   if(gone)out.push(gone+' blast stone'+(gone>1?'s':'')+' taken away (no build zone left for '+(gone>1?'them':'it')+')');
   if(n)out.push(n+' blast stone'+(n>1?'s':'')+' moved with '+(n>1?'their build zones':'its build zone'))}
  for(const z of G.zones){const p=pos(l,z);occ.add(ck(Math.round(p[0]),Math.round(p[2])))}
- // the player start: at the edge of the box around road, base and build zones, on the side where the game has it, 75 cm outside
-  if(des.roads&&AB&&plIt){const AB2=Object.assign({},AB);for(const z of G.zones){const q=pos(l,z);AB2.x0=Math.min(AB2.x0,Math.round(q[0]));AB2.x1=Math.max(AB2.x1,Math.round(q[0]));AB2.z0=Math.min(AB2.z0,Math.round(q[2]));AB2.z1=Math.max(AB2.z1,Math.round(q[2]))}let dx=plIt.x-AB.cx,dz=plIt.z-AB.cz,n=Math.hypot(dx,dz);if(n<.1){dx=-1;dz=1;n=Math.SQRT2}dx/=n;dz/=n;
-   const tx=Math.abs(dx)>1e-6?((dx>0?AB2.x1+.5:AB2.x0-.5)-AB.cx)/dx:1e9,tz=Math.abs(dz)>1e-6?((dz>0?AB2.z1+.5:AB2.z0-.5)-AB.cz)/dz:1e9,t=Math.min(tx,tz)+.75;
+ // the player start: at the edge of the box around road and base, on the side where the game has it, 50 cm outside the outermost road
+ // (first it stood outside the build zones too; the user found that too far from the action)
+  if(des.roads&&AB&&plIt){const AB2=AB;let dx=plIt.x-AB.cx,dz=plIt.z-AB.cz,n=Math.hypot(dx,dz);if(n<.1){dx=-1;dz=1;n=Math.SQRT2}dx/=n;dz/=n;
+   const tx=Math.abs(dx)>1e-6?((dx>0?AB2.x1+.5:AB2.x0-.5)-AB.cx)/dx:1e9,tz=Math.abs(dz)>1e-6?((dz>0?AB2.z1+.5:AB2.z0-.5)-AB.cz)/dz:1e9,t=Math.min(tx,tz)+.5;
    put(l,plIt.id,[r3(AB.cx+dx*t),plIt.y,r3(AB.cz+dz*t)]);out.push('player start moved to the edge, looking at the middle')}
  if(des.crates){const n=applyCrates(l,occ,rnd);out.push(n+' hidden crates')}for(const it of LEVELS[l].items)if(it.kind=='crate'){const p=pos(l,it);occ.add(ck(Math.round(p[0]),Math.round(p[2])))}
  if(des.scenery&&S){const [a,b]=applyScenery(l,occ,des.scenery=='shuffle',rnd,road),[la]=applyScenery.lamps;if(a||b)out.push(a+' scenery objects moved'+(b?' and '+b+' removed (no room)':''));if(la)out.push(la+' street light'+(la>1?'s':'')+' moved along the road')}

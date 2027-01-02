@@ -1181,4 +1181,10 @@ while others come in.
   changes for levels that exist (own keys), with numeric ids, and strips `< > & " ' \`` from names (80 characters
   at most); a wave group must name an enemy the game has. Checked in the browser with a file with such a name,
   key, id and enemy: 1 loaded (name without the brackets), 3 skipped, waves refused.
+- Later the same day the user: "The hero start is now a bit far from the action. Place it a bit more at the edge
+  of the action looging towards the action". Read by Claude as the PLAYER start (the hero start lies in the
+  middle and has no direction; the player start is the one that looks); NOT confirmed by the user. Changed: the
+  player start now stands at the edge of the box around road and base only (build zones no longer count), 50 cm
+  outside, still on the game's side. Level 12, 6 numbers: 0.9 to 3.9 m from the nearest road cell; it can stand
+  beside the base, on ground that has a build zone. Browser only.
 
